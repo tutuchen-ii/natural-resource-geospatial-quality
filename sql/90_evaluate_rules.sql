@@ -1,6 +1,6 @@
 -- =====================================================================
--- 90_evaluate_sql_rules.sql  ·  评估：SQL 质检规则的 Precision / Recall
--- 运行：python src/run_sql.py sql/90_evaluate_sql_rules.sql
+-- 90_evaluate_rules.sql  ·  评估：SQL 质检规则的 Precision / Recall
+-- 运行：python src/run_sql.py sql/90_evaluate_rules.sql
 -- 前置：01–07
 --
 -- !! 这是唯一允许读取 ground_truth 的 SQL 文件，而且只用于"事后打分"，
@@ -24,7 +24,8 @@ SELECT * FROM (VALUES
     ('INVALID_CODE',  'V01'),
     ('INVALID_AREA',  'V02'),
     ('INVALID_DATE',  'V03'),
-    ('AREA_MISMATCH', 'C01')
+    ('AREA_MISMATCH', 'C01'),
+    ('GEOMETRY_INVALID', 'S01')
 ) AS t(planted_issue, rule_key);
 
 WITH hit AS (

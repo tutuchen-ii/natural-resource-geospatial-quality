@@ -38,7 +38,7 @@ SELECT * FROM (VALUES
   ('V06','记录状态非法',         'VALIDITY',    'INVALID_ENUM',    'DETERMINISTIC','Low',   2, NULL, 'record_status 不属于 SUBMITTED / VERIFIED / REVISED',                       TRUE, 'SQL'),
   ('V07','面积单位非法',         'VALIDITY',    'INVALID_ENUM',    'DETERMINISTIC','Medium',3, NULL, 'area_unit 不属于 ha / mu',                                                 TRUE, 'SQL'),
   ('C01','上报面积与图形面积不一致','CONSISTENCY','AREA_MISMATCH',  'SUSPECT',      'Medium',3, 0.10, '|上报面积 − 图形面积| / 图形面积 > 10%',                                   TRUE, 'SQL'),
-  ('S01','几何无效',             'SPATIAL',     'GEOMETRY_INVALID','DETERMINISTIC','High',  5, NULL, '多边形自相交等，几何不合法',                                               FALSE,'Python（第三阶段）'),
+  ('S01','几何无效',             'SPATIAL',     'GEOMETRY_INVALID','DETERMINISTIC','High',  5, NULL, '多边形自相交等，几何不合法',                                               TRUE, 'Python'),
   ('S02','地块越出所属片区',     'SPATIAL',     'OUTSIDE_BOUNDARY','DETERMINISTIC','High',  5, NULL, '地块部分或全部不在所属片区内',                                             FALSE,'Python（第三阶段）'),
   ('S03','地块重叠',             'SPATIAL',     'OVERLAP',         'DETERMINISTIC','High',  4, NULL, '同批次不同地块之间存在面积交叠（共享边界不算）',                           FALSE,'Python（第三阶段）'),
   ('S04','地块空间偏移',         'SPATIAL',     'SPATIAL_SHIFT',   'SUSPECT',      'Medium',3, 20,   '同一地块两批次质心距离 > 20 m',                                            FALSE,'Python（第三阶段）'),
@@ -84,6 +84,9 @@ WITH hits AS (
     SELECT record_id, rule_id, issue_description FROM qc_validity_hit
     UNION ALL
     SELECT record_id, rule_id, issue_description FROM qc_consistency_hit
+    UNION ALL
+    -- 空间规则（由 src/spatial_validation.py 写入）
+    SELECT record_id, rule_id, issue_description FROM qc_spatial_hit
 )
 SELECT
     'I' || LPAD(CAST(ROW_NUMBER() OVER (ORDER BY f.batch_id, h.rule_id, h.record_id) AS VARCHAR), 6, '0') AS issue_id,

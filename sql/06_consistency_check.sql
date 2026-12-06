@@ -1,7 +1,7 @@
 -- =====================================================================
 -- 06_consistency_check.sql  ·  第二阶段第 4 步（下）：一致性检查 Consistency
 -- 运行：python src/run_sql.py sql/06_consistency_check.sql
--- 前置：01、02
+-- 前置：01、02、src/spatial_validation.py
 --
 -- 业务问题：不同字段、不同口径之间是否互相矛盾？
 --
@@ -19,8 +19,9 @@
 --     面积 = 1/2 × |Σ (x_i × y_(i+1) − x_(i+1) × y_i)|
 --   把 WKT 文本拆成坐标列表，再用 DuckDB 的列表函数逐点计算。
 --   这样不用安装额外插件，也能和第三阶段 Shapely 的结果互相印证。
---   局限：自相交（"蝴蝶结"形）的多边形，鞋带公式算出的面积没有意义，
---   这类记录要等第三阶段判定几何有效性后再排除。
+--   局限：自相交（"蝴蝶结"形）的多边形，鞋带公式算出的面积没有意义。
+--   所以先运行 src/spatial_validation.py 做几何有效性检查（S01），这里只比较几何有效的记录。
+--   （第二阶段初版没有这一步，这类记录曾被 C01 误报，详见 README。）
 -- =====================================================================
 
 
@@ -59,8 +60,10 @@ SELECT f.record_id, f.batch_id, f.area_id, f.source_team,
        abs(f.reported_area_ha - g.geom_area_ha) / g.geom_area_ha AS area_diff_rate
 FROM fact_survey_parcel f
 JOIN calc_parcel_geometry g USING (record_id)
+JOIN qc_geometry_validity v USING (record_id)   -- 由 src/spatial_validation.py 生成
 WHERE f.reported_area_ha > 0          -- 零/负面积已由 V02 报告，这里不重复
-  AND g.geom_area_ha > 0;
+  AND g.geom_area_ha > 0
+  AND v.is_valid;                     -- 几何无效（S01）的面积没有意义，不参与比较
 
 CREATE OR REPLACE TABLE qc_consistency_hit AS
 SELECT record_id, batch_id, area_id, source_team, 'C01' AS rule_id,
