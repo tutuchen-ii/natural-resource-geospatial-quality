@@ -9,7 +9,7 @@
 | 阶段 | 内容 | 状态 |
 |---|---|---|
 | 1 | 业务定义、数据字典、数据集构造（含异常注入与真值） | ✅ 完成 |
-| 2 | DuckDB 建库、数据标准化、SQL 质量检查 | ⏳ |
+| 2 | DuckDB 建库、数据标准化、SQL 质量检查 | ✅ 完成 |
 | 3 | GeoPandas / Shapely 空间分析 | ⏳ |
 | 4 | 版本比较、质量评分、异常分级、敏感性分析 | ⏳ |
 | 5 | Power BI 看板、分析报告 | ⏳ |
@@ -38,6 +38,32 @@ python src/generate_data.py          # 生成数据集（固定随机种子，�
 python src/verify_generated_data.py  # 核对生成结果
 python src/plot_preview.py           # 生成预览图
 ```
+
+## 第二阶段：SQL 质量检查
+
+```bash
+python src/run_sql.py sql/01_create_tables.sql        # 原始层入库 + 初步探查
+python src/run_sql.py sql/02_data_standardization.sql # 标准化层：编码映射、单位换算、类型转换
+python src/run_sql.py sql/03_completeness_check.sql   # 完整性
+python src/run_sql.py sql/04_uniqueness_check.sql     # 唯一性
+python src/run_sql.py sql/05_validity_check.sql       # 有效性
+python src/run_sql.py sql/06_consistency_check.sql    # 一致性（纯 SQL 鞋带公式计算图形面积）
+python src/run_sql.py sql/07_quality_issue.sql        # 规则表、质量问题表、质量汇总、99 组合统计
+python src/run_sql.py sql/90_evaluate_sql_rules.sql   # 用真值评估规则（唯一读取 ground_truth 的文件）
+```
+
+SQL 规则评估结果（记录级）：
+
+| 规则 | 目标异常 | Precision | Recall | 说明 |
+|---|---|---|---|---|
+| M01–M03 完整性 | MISSING_FIELD | 1.00 | 1.00 | |
+| U01 唯一性 | DUPLICATE_ID | 1.00 | 1.00 | |
+| V01 非法编码 | INVALID_CODE | 1.00 | 1.00 | |
+| V02 非法面积 | INVALID_AREA | 1.00 | 1.00 | |
+| V03 日期不合理 | INVALID_DATE | 1.00 | 1.00 | |
+| C01 面积不一致 | AREA_MISMATCH | 0.52 | 1.00 | 其余命中均为几何无效（41）和版本面积突变（34），没有命中正常记录 |
+
+尚未被 SQL 规则覆盖的异常：地块重叠、越界、空间偏移，将在第三阶段用 GeoPandas / Shapely 检测。规则说明见 [质量规则](docs/quality_rules.md)。
 
 ## 目录结构
 
