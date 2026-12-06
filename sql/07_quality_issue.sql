@@ -39,7 +39,7 @@ SELECT * FROM (VALUES
   ('V07','面积单位非法',         'VALIDITY',    'INVALID_ENUM',    'DETERMINISTIC','Medium',3, NULL, 'area_unit 不属于 ha / mu',                                                 TRUE, 'SQL'),
   ('C01','上报面积与图形面积不一致','CONSISTENCY','AREA_MISMATCH',  'SUSPECT',      'Medium',3, 0.10, '|上报面积 − 图形面积| / 图形面积 > 10%',                                   TRUE, 'SQL'),
   ('S01','几何无效',             'SPATIAL',     'GEOMETRY_INVALID','DETERMINISTIC','High',  5, NULL, '多边形自相交等，几何不合法',                                               TRUE, 'Python'),
-  ('S02','地块越出所属片区',     'SPATIAL',     'OUTSIDE_BOUNDARY','DETERMINISTIC','High',  5, NULL, '地块部分或全部不在所属片区内',                                             FALSE,'Python（第三阶段）'),
+  ('S02','地块越出所属片区',     'SPATIAL',     'OUTSIDE_BOUNDARY','DETERMINISTIC','High',  5, NULL, '地块落在所属片区内的面积占比 < 99%（含部分越界、整块位于其他片区、位于全部片区之外）', TRUE, 'Python'),
   ('S03','地块重叠',             'SPATIAL',     'OVERLAP',         'DETERMINISTIC','High',  4, NULL, '同批次不同地块之间存在面积交叠（共享边界不算）',                           FALSE,'Python（第三阶段）'),
   ('S04','地块空间偏移',         'SPATIAL',     'SPATIAL_SHIFT',   'SUSPECT',      'Medium',3, 20,   '同一地块两批次质心距离 > 20 m',                                            FALSE,'Python（第三阶段）'),
   ('T01','面积异常变化',         'TEMPORAL',    'VERSION_AREA_JUMP','SUSPECT',     'Medium',3, NULL, '同一地块两批次面积变化率超过阈值（第四阶段做敏感性分析后确定）',           FALSE,'SQL（第四阶段）')
@@ -92,7 +92,9 @@ SELECT
     'I' || LPAD(CAST(ROW_NUMBER() OVER (ORDER BY f.batch_id, h.rule_id, h.record_id) AS VARCHAR), 6, '0') AS issue_id,
     h.record_id,
     f.parcel_id,
-    COALESCE(f.area_id, '(未知片区)') AS area_id,
+    -- 没填 area_id 的记录，用空间位置推断的片区（S02 步骤产出）；仍无法推断的归为"(未知片区)"
+    COALESCE(f.area_id, aa.located_area_id, '(未知片区)') AS area_id,
+    (f.area_id IS NULL AND aa.located_area_id IS NOT NULL) AS area_id_inferred,
     f.batch_id,
     f.source_team,
     h.rule_id,
@@ -106,6 +108,7 @@ SELECT
     'PENDING'     AS review_status        -- 复核状态：PENDING / CONFIRMED / FALSE_ALARM / FIXED
 FROM hits h
 JOIN fact_survey_parcel f USING (record_id)
+LEFT JOIN qc_area_assignment aa USING (record_id)
 JOIN quality_rule r USING (rule_id)
 WHERE r.is_active;
 
@@ -143,7 +146,7 @@ ORDER BY rule_id;
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE TABLE fact_quality_summary AS
 WITH rec AS (
-    SELECT f.record_id, f.batch_id, COALESCE(f.area_id, '(未知片区)') AS area_id,
+    SELECT f.record_id, f.batch_id, COALESCE(f.area_id, aa.located_area_id, '(未知片区)') AS area_id,
            f.parcel_id IS NOT NULL AS uniq_checkable,
            c.record_id IS NOT NULL AS cons_checkable,
            MAX(CASE WHEN i.rule_category = 'COMPLETENESS' THEN 1 ELSE 0 END) AS fail_c,
@@ -152,6 +155,7 @@ WITH rec AS (
            MAX(CASE WHEN i.rule_category = 'CONSISTENCY'  THEN 1 ELSE 0 END) AS fail_k,
            MAX(CASE WHEN i.severity = 'High'              THEN 1 ELSE 0 END) AS has_high
     FROM fact_survey_parcel f
+    LEFT JOIN qc_area_assignment aa USING (record_id)
     LEFT JOIN fact_quality_issue i USING (record_id)
     LEFT JOIN qc_area_consistency c USING (record_id)
     GROUP BY ALL
