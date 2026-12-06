@@ -1,0 +1,10 @@
+land_type_code,land_type_name,land_type_name_en,parent_type,unit,is_active
+L01,耕地,Cultivated Land,农用地,ha,True
+L02,园地,Orchard Land,农用地,ha,True
+L03,林地,Forest Land,农用地,ha,True
+L04,草地,Grassland,农用地,ha,True
+L05,湿地,Wetland,生态用地,ha,True
+L06,水域,Water Area,生态用地,ha,True
+L07,居住用地,Residential Land,建设用地,ha,True
+L08,工业用地,Industrial Land,建设用地,ha,True
+L09,交通及其他建设用地,Transport & Other Construction,建设用地,ha,True

@@ -1,0 +1,46 @@
+{
+  "seed": 20250113,
+  "cell_size_m": 250.0,
+  "occupancy": 0.9,
+  "team_error_multiplier": {
+    "T01": 0.5,
+    "T02": 0.7,
+    "T03": 1.0,
+    "T04": 1.0,
+    "T05": 1.4,
+    "T06": 2.0
+  },
+  "issue_rates": {
+    "OVERLAP": 0.004,
+    "OUTSIDE_BOUNDARY": 0.006,
+    "SPATIAL_SHIFT": 0.008,
+    "VERSION_AREA_JUMP": 0.01,
+    "GEOMETRY_INVALID": 0.006,
+    "AREA_MISMATCH": 0.012,
+    "INVALID_AREA": 0.005,
+    "INVALID_CODE": 0.006,
+    "INVALID_DATE": 0.004,
+    "MISSING_FIELD": 0.015,
+    "DUPLICATE_ID": 0.008
+  },
+  "issue_class": {
+    "OVERLAP": "DETERMINISTIC",
+    "OUTSIDE_BOUNDARY": "DETERMINISTIC",
+    "SPATIAL_SHIFT": "SUSPECT",
+    "VERSION_AREA_JUMP": "SUSPECT",
+    "GEOMETRY_INVALID": "DETERMINISTIC",
+    "AREA_MISMATCH": "SUSPECT",
+    "INVALID_AREA": "DETERMINISTIC",
+    "INVALID_CODE": "DETERMINISTIC",
+    "INVALID_DATE": "DETERMINISTIC",
+    "MISSING_FIELD": "DETERMINISTIC",
+    "DUPLICATE_ID": "DETERMINISTIC"
+  },
+  "true_change_rates": {
+    "removed": 0.02,
+    "land_type_change": 0.04,
+    "boundary_remeasure": 0.03,
+    "new": 0.03
+  },
+  "crs": "虚构局部平面坐标系（单位：米），非真实地理坐标"
+}
