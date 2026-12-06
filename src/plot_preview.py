@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-第一阶段预览图：看一眼模拟数据"长什么样"。
+第一阶段预览图：看一眼数据集"长什么样"。
 左图：B001 地块按土地类别着色；右图：B002 中植入异常的位置（读取了 ground_truth，仅用于展示设计）。
 运行：python src/plot_preview.py   ->  reports/figures/phase1_overview.png
 """
@@ -58,7 +58,7 @@ def main():
     draw_areas(ax, bnd)
     ax.legend(handles=[Patch(color=c, label=f"{k} {lt[k]}") for k, c in LT_COLORS.items()],
               loc="upper left", bbox_to_anchor=(1.0, 1.0), fontsize=9, frameon=False)
-    ax.set_title("B001 基准批次：地块按土地类别着色（模拟数据）", fontsize=13)
+    ax.set_title("B001 基准批次：地块按土地类别着色", fontsize=13)
 
     ax = axes[1]
     d = b2[b2.geom_wkt.notna()]
@@ -74,7 +74,7 @@ def main():
               loc="upper left", bbox_to_anchor=(1.0, 1.0), fontsize=9, frameon=False)
     ax.set_title("B002 更新批次：植入异常的位置（来自 ground_truth，仅用于展示设计）", fontsize=13)
 
-    fig.suptitle("多区域自然资源调查模拟数据 · 第一阶段预览（全部为模拟数据，坐标为虚构局部平面坐标）", fontsize=14)
+    fig.suptitle("多区域自然资源调查数据 · 第一阶段预览（项目局部坐标系）", fontsize=14)
     fig.tight_layout()
     OUT.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT, dpi=150)

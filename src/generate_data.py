@@ -1,14 +1,11 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-第一阶段：生成模拟自然资源调查数据
+第一阶段：构造自然资源调查数据集
 ==================================
 
-!! 本脚本生成的所有数据均为【模拟数据】 !!
-  - 11 个"调查片区"、地块、外业小组全部是虚构对象；
-  - 区域编码统一以 SIM 开头，刻意不使用真实行政区划代码；
-  - 坐标为虚构的局部平面坐标（单位：米），不对应任何真实地理位置；
-  - 不是广州市自然资源测绘有限公司或任何单位的内部生产数据。
+数据说明：出于保密要求，本项目不使用原公司任何数据。本脚本依据实习期间接触的业务场景
+重新构造数据集（区域编码以 SIM 开头，坐标为项目自定义的局部平面坐标系），详见 README。
 
 整体思路（详见 docs/data_generation.md）：
   1. 生成 11 个矩形调查片区，按 250 m 网格划分单元格；
@@ -16,7 +13,7 @@
   3. 每个有效单元格内生成一个地块多边形（面积分布随类别不同）；
   4. 由 B001 推演出 B002：少量地块真实变化（类别变化、边界重测、新增、消失）；
   5. 在两个批次中"有控制地"注入 11 类异常，并把注入位置写进 ground_truth；
-  6. 最后模拟"各小组提交格式不统一"：编码写法、面积单位不一致（这是标准化问题，不算异常）。
+  6. 最后还原"各小组提交格式不统一"：编码写法、面积单位不一致（这是标准化问题，不算异常）。
 
 运行：
     python src/generate_data.py
@@ -45,11 +42,11 @@ CELL = 250.0          # 网格单元边长（米）；一个单元格最多容�
 MIN_MARGIN = 4.0      # 地块与单元格边缘的最小间距（米），保证正常地块之间互不重叠
 OCCUPANCY = 0.90      # 内部单元格中有地块的比例；剩下的空格留给 B002 的新增地块
 MIN_PER_COMBO = 8     # 每个"区域-类别"组合至少保证的地块数（B001）
-ORIGIN = (10_000.0, 10_000.0)   # 虚构局部坐标系原点偏移，避免出现负坐标
+ORIGIN = (10_000.0, 10_000.0)   # 项目局部坐标系原点偏移，避免出现负坐标
 
 rng = np.random.default_rng(SEED)
 
-# 9 类简化土地类别（模拟分类，不是国家正式标准）
+# 9 类简化土地类别（项目自定义口径，不是国家正式标准）
 #   median_ha: 该类地块面积的中位数（公顷）；aspect: 长宽比范围
 LAND_TYPES = [
     # code, 中文名,             英文名,                            上级分类,  median_ha, aspect
@@ -97,9 +94,9 @@ TEAM_ERROR_MULT = {"T01": 0.5, "T02": 0.7, "T03": 1.0, "T04": 1.0, "T05": 1.4, "
 
 BATCHES = {
     "B001": dict(batch_name="基准调查（Baseline）", survey_start=date(2024, 3, 1), survey_end=date(2024, 6, 28),
-                 import_date=date(2024, 7, 15), source_type="外业调查+内业矢量化（模拟）", version_no="v1.0"),
+                 import_date=date(2024, 7, 15), source_type="外业调查+内业矢量化", version_no="v1.0"),
     "B002": dict(batch_name="更新调查（Update）", survey_start=date(2024, 10, 8), survey_end=date(2024, 12, 20),
-                 import_date=date(2025, 1, 13), source_type="外业补测+变化图斑更新（模拟）", version_no="v2.0"),
+                 import_date=date(2025, 1, 13), source_type="外业补测+变化图斑更新", version_no="v2.0"),
 }
 
 # 两批次之间的"真实变化"比例（不是错误！）
@@ -247,7 +244,7 @@ def build_b001_master(areas):
     for a in areas:
         h, w = a["h"], a["w"]
         grid = assign_land_types(h, w, PROFILES[a["profile"]])
-        # 最外一圈单元格不放地块：模拟片区边界上的道路/河道等缓冲带，
+        # 最外一圈单元格不放地块：对应片区边界上的道路/河道等缓冲带，
         # 同时为"越界"异常留出不会与其他地块重叠的空间
         interior = [(r, c) for r in range(1, h - 1) for c in range(1, w - 1)]
         occ = rng.random(len(interior)) < OCCUPANCY
@@ -296,7 +293,7 @@ def build_b002_master(b001, areas, empty_cells, lt_grids, last_pid):
             changes.append(dict(parcel_id=p["parcel_id"], area_id=p["area_id"], change_type="REMOVED",
                                 b001_land_type=p["land_type"], b002_land_type=None,
                                 b001_geom_area_ha=round(shoelace_area(p["coords"]) / 1e4, 4), b002_geom_area_ha=None,
-                                detail="B002 中该地块已灭失/合并（模拟真实变化）"))
+                                detail="B002 中该地块已灭失/合并（真实变化）"))
             continue
         q = dict(p)
         q["coords"] = np.round(p["coords"] + rng.normal(0, 0.3, size=(4, 2)), 2)   # 重新测量带来的亚米级抖动
@@ -342,7 +339,7 @@ def build_b002_master(b001, areas, empty_cells, lt_grids, last_pid):
         b002.append(q)
         changes.append(dict(parcel_id=q["parcel_id"], area_id=aid, change_type="NEW", b001_land_type=None,
                             b002_land_type=q["land_type"], b001_geom_area_ha=None,
-                            b002_geom_area_ha=round(shoelace_area(q["coords"]) / 1e4, 4), detail="B002 新增地块（模拟真实变化）"))
+                            b002_geom_area_ha=round(shoelace_area(q["coords"]) / 1e4, 4), detail="B002 新增地块（真实变化）"))
     return b002, changes
 
 
@@ -534,7 +531,7 @@ def inject_issues(df: pd.DataFrame, batch_id: str) -> pd.DataFrame:
 
 
 def apply_submission_formats(df: pd.DataFrame, batch_id: str) -> pd.DataFrame:
-    """模拟不同小组提交格式不统一。这些是"标准化"问题，第二阶段通过映射表解决，不算质量异常。"""
+    """还原不同小组提交格式不统一的情况。这些是"标准化"问题，第二阶段通过映射表解决，不算质量异常。"""
     df["area_unit"] = "ha"
     valid = df["land_type_code"].isin(LT_CODES)
     if batch_id == "B001":
@@ -572,8 +569,8 @@ def finalize(df: pd.DataFrame, batch_id: str):
 def build_dims(areas):
     dim_area = pd.DataFrame([dict(
         area_id=a["area_id"], area_name=f"调查片区{a['area_id'][-2:]}",
-        area_code=f"SIM9901{a['area_id'][-2:]}",       # SIM 前缀 + 99（不存在的省级码）= 明确的模拟编码
-        area_level="模拟调查片区", area_profile=a["profile"], boundary_id=f"BND_{a['area_id']}",
+        area_code=f"SIM9901{a['area_id'][-2:]}",       # SIM 前缀 + 99（不存在的省级码）= 不与真实行政区划代码冲突
+        area_level="调查片区", area_profile=a["profile"], boundary_id=f"BND_{a['area_id']}",
         total_area_ha=round(a["w"] * a["h"] * CELL * CELL / 1e4, 2)) for a in areas])
     boundary = pd.DataFrame([dict(
         boundary_id=f"BND_{a['area_id']}", area_id=a["area_id"],
@@ -588,7 +585,7 @@ def build_dims(areas):
                                    import_date=v["import_date"].isoformat(),
                                    source_type=v["source_type"], version_no=v["version_no"])
                               for k, v in BATCHES.items()])
-    dim_team = pd.DataFrame([dict(team_id=t, team_name=f"外业调查{int(t[1:])}组（模拟）") for t in TEAM_ERROR_MULT])
+    dim_team = pd.DataFrame([dict(team_id=t, team_name=f"外业调查{int(t[1:])}组") for t in TEAM_ERROR_MULT])
     return dim_area, boundary, dim_lt, dim_batch, dim_team
 
 
@@ -630,11 +627,11 @@ def main():
                   issue_rates=ISSUE_RATES, issue_class=ISSUE_CLASS,
                   true_change_rates=dict(removed=P_REMOVED, land_type_change=P_TYPE_CHANGE,
                                          boundary_remeasure=P_REMEASURE, new=P_NEW),
-                  crs="虚构局部平面坐标系（单位：米），非真实地理坐标")
+                  crs="项目自定义局部平面坐标系（单位：米）")
     (GT_DIR / "generation_params.json").write_text(json.dumps(params, ensure_ascii=False, indent=2), encoding="utf-8")
 
     # 简要打印
-    print("== 生成完成（全部为模拟数据） ==")
+    print("== 数据集生成完成 ==")
     for b in ("B001", "B002"):
         lb = labels[labels.batch_id == b]
         print(f"{b}: 记录 {len(lb)} 条，地块 {lb.parcel_id.nunique()} 个，"

@@ -163,7 +163,7 @@ def main():
         df["diff_rate"] = (df["area_ha"] - df["geom_ha"]).abs() / df["geom_ha"]
         data[b] = df
 
-    lines += ["# 第一阶段数据核对报告（模拟数据）", "",
+    lines += ["# 第一阶段数据核对报告", "",
               "> 由 `src/verify_generated_data.py` 自动生成。核对脚本可以读取 ground_truth，"
               "目的是确认植入的异常和真实变化符合设计；后续检测规则不得读取 ground_truth。", "",
               "## 1. 规模与结构", ""]
