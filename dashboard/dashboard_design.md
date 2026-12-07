@@ -133,12 +133,12 @@ CALCULATE ( COUNTROWS ( fact_version_change ),
 
 | 位置 | 视觉对象 | 字段 / 度量值 | 说明 |
 |---|---|---|---|
-| 左侧大图 | 散点图（当地图用） | X 轴 `fact_parcel_record[x]`；Y 轴 `fact_parcel_record[y]`；图例 `max_priority_level`；详细信息 `record_id` | 标记大小调到最小；颜色：无问题浅灰、Low 蓝、Medium 橙、High 红。关闭网格线和坐标轴标签，效果接近 `reports/figures/phase3_spatial_issue_map.png` |
+| 左侧大图 | 散点图（当地图用） | X 轴 `fact_parcel_record[easting_m]`；Y 轴 `fact_parcel_record[northing_m]`；图例 `max_priority_level`；详细信息 `record_id` | 标记大小调到最小；颜色：无问题浅灰、Low 蓝、Medium 橙、High 红。关闭网格线和坐标轴标签，效果接近 `reports/figures/phase3_spatial_issue_map.png` |
 | 右上 | 环形图 | 图例 `dim_rule[rule_name]`；值 `问题数` | 视觉级筛选器：`dim_rule[quality_dimension] = 空间` |
 | 右中 | 条形图 | Y 轴 `dim_area[area_id]`；X 轴 `fact_area_quality[spatial_issue_rate_pct]`（平均值） | 片区空间问题率 |
 | 右下 | 表 | `record_id`、`area_id`、`rule_id`、`issue_description` | 点击散点图中的点，表格联动显示该地块的问题明细 |
 
-提示：Power BI 自带地图需要经纬度，本项目是局部平面坐标，所以用散点图。如需画出真实地块边界，可另外安装 Icon Map 等自定义视觉对象读取 WKT，这不是必需的。
+提示：`easting_m` / `northing_m` 是 EPSG:4547 投影坐标（米），用散点图时距离比例准确。表中也有 EPSG:4490 的 `longitude` / `latitude`，可以放进地图控件看大致位置，但地块是模拟对象，不对应真实地物。如需画出真实地块边界，可另外安装 Icon Map 等自定义视觉对象读取 WKT，这不是必需的。
 
 ## 5. 第 4 页：版本变化
 

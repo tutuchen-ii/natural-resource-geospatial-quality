@@ -22,7 +22,7 @@ import time
 import pandas as pd
 import shapely
 
-from spatial_common import GPKG, connect, read_areas, read_parcels, write_hits
+from spatial_common import GPKG, assert_analysis_crs, connect, read_areas, read_parcels, write_hits
 
 sys.stdout.reconfigure(encoding="utf-8")
 
@@ -50,13 +50,14 @@ def build_spatial_layer(parcels, areas):
 # 第 1 步-B：S01 几何有效性
 # ---------------------------------------------------------------------------
 def describe_invalid(reason: str) -> str:
-    """把 Shapely 的英文原因翻译成中文，并把坐标保留 1 位小数，例如 'Self-intersection[13118.97 18911.32]'。"""
+    """把 Shapely 的英文原因翻译成中文，并把坐标保留 1 位小数，例如 'Self-intersection[424118.97 2558911.32]'。
+    坐标为 EPSG:4547 的东坐标、北坐标（米）。"""
     m = re.match(r"([^\[]+)\[([-\d.]+) ([-\d.]+)\]", reason or "")
     if not m:
         return f"几何无效：{reason}"
     kind = {"Self-intersection": "边界自相交", "Ring Self-intersection": "环自相交",
             "Too few points": "顶点过少"}.get(m.group(1), m.group(1))
-    return f"几何无效：{kind}，位置约 ({float(m.group(2)):.1f}, {float(m.group(3)):.1f})"
+    return f"几何无效：{kind}，位置约 E {float(m.group(2)):.1f}, N {float(m.group(3)):.1f}（EPSG:4547）"
 
 
 def check_geometry_validity(parcels):
@@ -300,7 +301,10 @@ def main():
     con = connect()
     parcels = read_parcels(con)
     areas = read_areas(con)
-    print(f"读取地块 {len(parcels)} 条，片区 {len(areas)} 个")
+    # 后面所有面积（m²）、距离（m）、交集计算都假定是米制投影坐标
+    assert_analysis_crs(parcels, "地块图层")
+    assert_analysis_crs(areas, "片区图层")
+    print(f"读取地块 {len(parcels)} 条，片区 {len(areas)} 个，坐标系 {parcels.crs.name}（EPSG:{parcels.crs.to_epsg()}）")
 
     build_spatial_layer(parcels, areas)
 

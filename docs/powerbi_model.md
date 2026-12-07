@@ -48,8 +48,22 @@ CSV 为 UTF-8（带 BOM）编码。
 
 ## 地图怎么画
 
-本项目使用局部平面坐标（米），不是经纬度，所以 Power BI 自带的地图控件用不了。
-`fact_parcel_record` 提供了每个地块的代表点坐标 `x`、`y`。在 Power BI 里用**散点图**：X 轴放 `x`，Y 轴放 `y`，图例放 `max_priority_level` 或 `land_type_code`，效果就是一张地块分布图。
+`fact_parcel_record` 为每个地块提供一个代表点（外包框中心），两套坐标：
+
+| 字段 | 坐标系 | 单位 | 用途 |
+|---|---|---|---|
+| easting_m | EPSG:4547 东坐标 | 米 | 散点图 X 轴 |
+| northing_m | EPSG:4547 北坐标 | 米 | 散点图 Y 轴 |
+| longitude | EPSG:4490 经度 | 度 | 地理位置交换 |
+| latitude | EPSG:4490 纬度 | 度 | 地理位置交换 |
+
+推荐用**散点图**：X 轴放 `easting_m`，Y 轴放 `northing_m`，图例放 `max_priority_level` 或 `land_type_code`，效果就是一张地块分布图，距离比例准确。
+
+注意：
+
+- `easting_m` / `northing_m` 是投影坐标，**不能**当作经纬度放进 Power BI 的地图控件。
+- `longitude` / `latitude` 可以放进地图控件，但 Bing / Azure 底图使用 WGS84，与 CGCS2000 的差异在厘米到分米级，对展示没有影响；地块和片区是模拟对象，叠在底图上只代表大致位置，不对应真实地物。
+- 叠加到高德地图需要另外转换为 GCJ-02（高德开放平台使用的坐标系），本项目未做。
 
 ## 外键检查
 

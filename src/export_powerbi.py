@@ -14,10 +14,11 @@ CSV 用 UTF-8 带 BOM 编码，Excel 和 Power BI 打开中文都不会乱码。
 """
 import sys
 
+import geopandas as gpd
 import pandas as pd
 import shapely
 
-from spatial_common import ROOT, connect
+from spatial_common import ANALYSIS_CRS, GEOGRAPHIC_CRS, ROOT, connect
 
 sys.stdout.reconfigure(encoding="utf-8")
 OUT = ROOT / "dashboard" / "data"
@@ -117,13 +118,18 @@ TABLES = {
 
 
 def add_xy(df):
-    """Power BI 默认地图需要经纬度，本项目是局部平面坐标。
-    所以给每个地块算一个代表点 (x, y)，在 Power BI 里用散点图画"地图"。
-    几何无效的图形质心会算偏，统一用外包框中心。"""
+    """给每个地块加一个代表点，两套坐标：
+    - easting_m / northing_m：EPSG:4547 投影坐标（米），在 Power BI 里用散点图画地块分布；
+    - longitude / latitude：转换到 EPSG:4490 的 CGCS2000 经纬度（度），用于地理位置交换。
+    投影坐标不是经纬度，不能直接放进 Power BI 的地图控件。
+    代表点用外包框中心：几何无效（自相交）的图形质心会算偏。"""
     geom = shapely.from_wkt(df["geom_wkt"].astype(object).where(df["geom_wkt"].notna(), None))
-    c = shapely.centroid(shapely.envelope(geom))
-    df["x"] = shapely.get_x(c).round(1)
-    df["y"] = shapely.get_y(c).round(1)
+    pts = gpd.GeoSeries(shapely.centroid(shapely.envelope(geom)), crs=ANALYSIS_CRS)
+    df["easting_m"] = pts.x.round(2)
+    df["northing_m"] = pts.y.round(2)
+    geo = pts.to_crs(GEOGRAPHIC_CRS)   # 统一用 GeoPandas / pyproj 转换，不手算
+    df["longitude"] = geo.x.round(7)   # 1e-7 度约 1 cm
+    df["latitude"] = geo.y.round(7)
     return df.drop(columns="geom_wkt")
 
 

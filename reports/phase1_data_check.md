@@ -48,7 +48,7 @@
 | ✅ | B002 MISSING_FIELD 每条都恰好缺 1 个必填字段 | {'parcel_id': 4, 'area_id': 12, 'land_type_code': 8, 'survey_date': 6, 'reported_area': 13, 'geom_wkt': 9} |
 | ✅ | B002 DUPLICATE_ID 都成组出现 | 27 组 / 54 条 |
 | ✅ | SPATIAL_SHIFT 质心偏移全部 ≥ 25 m | 25.2 – 86.8 m |
-| ✅ | 非偏移地块质心偏移全部 < 2 m | 最大 1.18 m |
+| ✅ | 非偏移地块质心偏移全部 < 2 m | 最大 1.17 m |
 | ✅ | VERSION_AREA_JUMP 面积变化率全部 ≥ 40% | 40% – 207% |
 
 ## 2. 植入异常分布

@@ -5,7 +5,9 @@
 ==================================
 
 数据说明：出于保密要求，本项目不使用原公司任何数据。本脚本依据实习期间接触的业务场景
-重新构造数据集（区域编码以 SIM 开头，坐标为项目自定义的局部平面坐标系），详见 README。
+重新构造数据集（区域编码以 SIM 开头），详见 README。
+坐标系：地块在 EPSG:4547（CGCS2000 / 3 度带高斯-克吕格，中央经线 114°E，单位米）上生成，
+整体定位在广州附近的一个模拟锚点周围。锚点只用于空间定位，不对应任何真实地块或测绘成果。
 
 整体思路（详见 docs/data_generation.md）：
   1. 生成 11 个矩形调查片区，按 250 m 网格划分单元格；
@@ -28,6 +30,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from pyproj import Transformer
 
 # ---------------------------------------------------------------------------
 # 0. 全局配置（所有"魔法数字"集中放在这里，方便在 README 中解释和调整）
@@ -42,7 +45,16 @@ CELL = 250.0          # 网格单元边长（米）；一个单元格最多容�
 MIN_MARGIN = 4.0      # 地块与单元格边缘的最小间距（米），保证正常地块之间互不重叠
 OCCUPANCY = 0.90      # 内部单元格中有地块的比例；剩下的空格留给 B002 的新增地块
 MIN_PER_COMBO = 8     # 每个"区域-类别"组合至少保证的地块数（B001）
-ORIGIN = (10_000.0, 10_000.0)   # 项目局部坐标系原点偏移，避免出现负坐标
+# 坐标参考系（详见 README"坐标参考系统"一节）
+#   生成与分析：EPSG:4547  CGCS2000 / 3-degree Gauss-Kruger CM 114E（投影坐标，单位米）
+#   经纬度输出：EPSG:4490  CGCS2000 地理坐标（单位度）
+ANALYSIS_EPSG = 4547
+GEOGRAPHIC_EPSG = 4490
+# 模拟锚点：广州中心附近的近似经纬度，只用于把整套数据放到合理的地理位置，
+# 不是测绘控制点，也不代表任何实际地块。
+ANCHOR_LON_LAT = (113.2644, 23.1291)
+_to_proj = Transformer.from_crs(f"EPSG:{GEOGRAPHIC_EPSG}", f"EPSG:{ANALYSIS_EPSG}", always_xy=True)
+ANCHOR_E, ANCHOR_N = _to_proj.transform(*ANCHOR_LON_LAT)   # always_xy：输入 (经度, 纬度)，输出 (东坐标, 北坐标)
 
 rng = np.random.default_rng(SEED)
 
@@ -87,6 +99,15 @@ AREA_ROWS = [
     (19, [("A009", "河口湿地区", 28, "T03", "T05"), ("A010", "乡村混合区", 24, "T06", "T05"),
           ("A011", "生态水源区", 24, "T02", "T04")]),
 ]
+
+# 整个调查范围：宽 76 格 × 高 61 格（19,000 m × 15,250 m）。
+# 让锚点落在范围中心：ORIGIN 是范围左下角的投影坐标。
+# 取整到米：整体平移整数米，地块形状、面积、周长、相互距离与原先的局部坐标版本基本相同。
+# （实测：B001 完全相同；B002 有 13 个地块在缩放、平移等运算后舍入到厘米时差 1 cm，
+#   原因是坐标变成 6–7 位数后浮点运算的末位不同。所有质检结果不受影响。）
+TOTAL_WIDTH_M = max(sum(a[2] for a in row) for _, row in AREA_ROWS) * CELL
+TOTAL_HEIGHT_M = sum(h for h, _ in AREA_ROWS) * CELL
+ORIGIN = (float(round(ANCHOR_E - TOTAL_WIDTH_M / 2)), float(round(ANCHOR_N - TOTAL_HEIGHT_M / 2)))
 
 # 外业小组的"隐藏质量水平"：倍数越大，被注入异常的概率越高。
 # 这是生成参数（属于真值），分析阶段不能直接使用，只能通过数据去"发现"它。
@@ -627,7 +648,16 @@ def main():
                   issue_rates=ISSUE_RATES, issue_class=ISSUE_CLASS,
                   true_change_rates=dict(removed=P_REMOVED, land_type_change=P_TYPE_CHANGE,
                                          boundary_remeasure=P_REMEASURE, new=P_NEW),
-                  crs="项目自定义局部平面坐标系（单位：米）")
+                  crs=dict(
+                      analysis_crs="EPSG:4547 CGCS2000 / 3-degree Gauss-Kruger CM 114E（投影坐标，单位米）",
+                      geographic_crs="EPSG:4490 CGCS2000（地理坐标，单位度，仅用于经纬度输出）",
+                      wkt_crs="EPSG:4547",
+                      anchor_lon_lat=ANCHOR_LON_LAT,
+                      anchor_projected_en=[round(ANCHOR_E, 2), round(ANCHOR_N, 2)],
+                      origin_lower_left_en=ORIGIN,
+                      extent_m=[TOTAL_WIDTH_M, TOTAL_HEIGHT_M],
+                      method="在 EPSG:4547 投影平面上按 250 m 网格生成地块，整体定位在模拟锚点周围；"
+                             "锚点为广州中心附近的近似位置，不是测绘控制点，不代表实际地块"))
     (GT_DIR / "generation_params.json").write_text(json.dumps(params, ensure_ascii=False, indent=2), encoding="utf-8")
 
     # 简要打印

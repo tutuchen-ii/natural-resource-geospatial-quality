@@ -15,13 +15,15 @@ DB = ROOT / "data" / "processed" / "survey.duckdb"
 GPKG = ROOT / "data" / "spatial" / "survey.gpkg"
 FIG_DIR = ROOT / "reports" / "figures"
 
-# 项目自定义的局部平面坐标系（工程坐标系），单位：米，X 向东、Y 向北。
-# 用平面坐标系的好处：面积、距离可以直接用米/平方米计算，不需要经纬度投影换算。
-PROJECT_CRS = pyproj.CRS.from_wkt(
-    'ENGCRS["Project local grid",EDATUM["Project local datum"],CS[Cartesian,2],'
-    'AXIS["easting (X)",east,ORDER[1],LENGTHUNIT["metre",1]],'
-    'AXIS["northing (Y)",north,ORDER[2],LENGTHUNIT["metre",1]]]'
-)
+# 项目统一的坐标参考系（整个项目只在这里定义一次）
+#   ANALYSIS_CRS   EPSG:4547  CGCS2000 / 3-degree Gauss-Kruger CM 114E
+#                  投影坐标，单位米。所有几何、面积、长度、距离、拓扑计算都在这里做。
+#   GEOGRAPHIC_CRS EPSG:4490  CGCS2000 地理坐标，单位度。只用于输出经纬度、交换数据。
+#                  不能在经纬度下直接算面积或距离（单位是度，不是米）。
+# 注意：EPSG:4547 的官方轴顺序是"北、东"，但 GeoPandas / Shapely 内部一律是 x = 东、y = 北，
+#       pyproj 转换时用 always_xy=True 保持这个顺序。
+ANALYSIS_CRS = pyproj.CRS.from_epsg(4547)
+GEOGRAPHIC_CRS = pyproj.CRS.from_epsg(4490)
 
 
 def connect():
@@ -41,7 +43,7 @@ def read_parcels(con=None) -> gpd.GeoDataFrame:
         con.close()
     wkt = df.pop("geom_wkt")
     geom = shapely.from_wkt(wkt.astype(object).where(wkt.notna(), None))
-    return gpd.GeoDataFrame(df, geometry=geom, crs=PROJECT_CRS)
+    return gpd.GeoDataFrame(df, geometry=geom, crs=ANALYSIS_CRS)
 
 
 def read_areas(con=None) -> gpd.GeoDataFrame:
@@ -54,7 +56,27 @@ def read_areas(con=None) -> gpd.GeoDataFrame:
     """).df()
     if own:
         con.close()
-    return gpd.GeoDataFrame(df.drop(columns="geom_wkt"), geometry=shapely.from_wkt(df["geom_wkt"]), crs=PROJECT_CRS)
+    return gpd.GeoDataFrame(df.drop(columns="geom_wkt"), geometry=shapely.from_wkt(df["geom_wkt"]), crs=ANALYSIS_CRS)
+
+
+def to_geographic(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """分析坐标（EPSG:4547）-> CGCS2000 经纬度（EPSG:4490）。"""
+    if gdf.crs is None:
+        raise ValueError("缺少 CRS，无法转换")
+    return gdf.to_crs(GEOGRAPHIC_CRS)
+
+
+def to_analysis(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """经纬度（EPSG:4490）或其他坐标 -> 分析坐标（EPSG:4547）。"""
+    if gdf.crs is None:
+        raise ValueError("缺少 CRS，无法转换")
+    return gdf.to_crs(ANALYSIS_CRS)
+
+
+def assert_analysis_crs(gdf: gpd.GeoDataFrame, name: str = "图层"):
+    """米制计算之前调用：确认图层在 EPSG:4547 下，防止误用经纬度算面积。"""
+    if gdf.crs is None or gdf.crs.to_epsg() != 4547:
+        raise ValueError(f"{name} 的坐标系是 {gdf.crs}，米制计算必须使用 EPSG:4547")
 
 
 def write_hits(con, table: str, hits: pd.DataFrame):

@@ -25,7 +25,7 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from spatial_common import FIG_DIR, ROOT, connect, read_areas, read_parcels
+from spatial_common import FIG_DIR, ROOT, assert_analysis_crs, connect, read_areas, read_parcels
 
 sys.stdout.reconfigure(encoding="utf-8")
 plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "DejaVu Sans"]
@@ -179,6 +179,8 @@ def main():
     parcels = read_parcels(con)
     areas = read_areas(con)
     con.close()
+    assert_analysis_crs(parcels, "地块图层")
+    assert_analysis_crs(areas, "片区图层")
 
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     land_type_map(parcels, areas, names)

@@ -74,7 +74,7 @@ def main():
               loc="upper left", bbox_to_anchor=(1.0, 1.0), fontsize=9, frameon=False)
     ax.set_title("B002 更新批次：植入异常的位置（来自 ground_truth，仅用于展示设计）", fontsize=13)
 
-    fig.suptitle("多区域自然资源调查数据 · 第一阶段预览（项目局部坐标系）", fontsize=14)
+    fig.suptitle("多区域自然资源调查数据 · 第一阶段预览（EPSG:4547，单位米）", fontsize=14)
     fig.tight_layout()
     OUT.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT, dpi=150)

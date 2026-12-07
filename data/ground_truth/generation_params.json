@@ -42,5 +42,26 @@
     "boundary_remeasure": 0.03,
     "new": 0.03
   },
-  "crs": "项目自定义局部平面坐标系（单位：米）"
+  "crs": {
+    "analysis_crs": "EPSG:4547 CGCS2000 / 3-degree Gauss-Kruger CM 114E（投影坐标，单位米）",
+    "geographic_crs": "EPSG:4490 CGCS2000（地理坐标，单位度，仅用于经纬度输出）",
+    "wkt_crs": "EPSG:4547",
+    "anchor_lon_lat": [
+      113.2644,
+      23.1291
+    ],
+    "anchor_projected_en": [
+      424654.89,
+      2559024.74
+    ],
+    "origin_lower_left_en": [
+      415155.0,
+      2551400.0
+    ],
+    "extent_m": [
+      19000.0,
+      15250.0
+    ],
+    "method": "在 EPSG:4547 投影平面上按 250 m 网格生成地块，整体定位在模拟锚点周围；锚点为广州中心附近的近似位置，不是测绘控制点，不代表实际地块"
+  }
 }
