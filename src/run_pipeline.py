@@ -28,6 +28,7 @@ STEPS = [
     ["sql", "sql/90_evaluate_rules.sql"],
     ["py", "src/spatial_analysis.py"],
     ["py", "src/plot_quality_score.py"],
+    ["py", "src/export_powerbi.py"],
 ]
 
 for kind, path in STEPS:

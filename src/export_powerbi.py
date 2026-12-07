@@ -1,0 +1,158 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+"""
+第五阶段第 1 步：导出 Power BI 用的星型模型（star schema）。
+前置：src/run_pipeline.py 已运行。
+运行：python src/export_powerbi.py   ->  dashboard/data/*.csv
+
+星型模型 = 中间几张"事实表"（记录发生了什么，行数多），
+          周围一圈"维度表"（描述是谁、在哪、什么类别，行数少）。
+事实表只存维度的编号（外键），名称、属性都放在维度表里。
+这样 Power BI 里任意切片器（片区、批次、小组、规则……）都能同时筛选所有事实表。
+
+CSV 用 UTF-8 带 BOM 编码，Excel 和 Power BI 打开中文都不会乱码。
+"""
+import sys
+
+import pandas as pd
+import shapely
+
+from spatial_common import ROOT, connect
+
+sys.stdout.reconfigure(encoding="utf-8")
+OUT = ROOT / "dashboard" / "data"
+
+TABLES = {
+    # ---------------- 维度表 ----------------
+    "dim_area": """
+        SELECT area_id, area_name, area_code, area_profile, total_area_ha FROM dim_area ORDER BY area_id""",
+    "dim_land_type": """
+        SELECT land_type_code, land_type_name, land_type_name_en, parent_type FROM dim_land_type ORDER BY 1""",
+    "dim_batch": """
+        SELECT batch_id, batch_name, version_no, survey_start_date, survey_end_date, import_date, source_type
+        FROM dim_survey_batch ORDER BY 1""",
+    "dim_team": "SELECT team_id, team_name FROM dim_source_team ORDER BY 1",
+    "dim_rule": """
+        SELECT rule_id, rule_name, rule_category,
+               CASE rule_category WHEN 'COMPLETENESS' THEN '完整性' WHEN 'UNIQUENESS' THEN '唯一性'
+                    WHEN 'VALIDITY' THEN '有效性' WHEN 'CONSISTENCY' THEN '有效性'
+                    WHEN 'SPATIAL' THEN '空间' WHEN 'TEMPORAL' THEN '时序' END AS quality_dimension,
+               issue_type, issue_class,
+               CASE issue_class WHEN 'DETERMINISTIC' THEN '确定性错误' ELSE '疑似异常' END AS issue_class_cn,
+               severity, severity_score, threshold, description, implemented_in
+        FROM quality_rule WHERE is_active ORDER BY rule_id""",
+    # 日期维度：只覆盖两个批次的合理调查期；不合理日期（V03）在事实表里置空
+    "dim_date": """
+        SELECT CAST(d AS DATE) AS date, year(d) AS year, month(d) AS month,
+               strftime(d, '%Y-%m') AS year_month, quarter(d) AS quarter
+        FROM range(DATE '2023-09-01', DATE '2025-04-01', INTERVAL 1 DAY) t(d)""",
+
+    # ---------------- 事实表 ----------------
+    # 1. 地块记录（一行 = 一个地块在一个批次的一次上报）
+    "fact_parcel_record": """
+        WITH iss AS (
+            SELECT record_id, COUNT(*) AS n_issues,
+                   MAX(CASE priority_level WHEN 'High' THEN 3 WHEN 'Medium' THEN 2 ELSE 1 END) AS max_lvl
+            FROM fact_issue_priority GROUP BY 1)
+        SELECT f.record_id, f.parcel_id, f.batch_id,
+               COALESCE(f.area_id, aa.located_area_id) AS area_id,
+               f.area_id IS NULL AND aa.located_area_id IS NOT NULL AS area_id_inferred,
+               f.land_type_code, f.source_team AS team_id,
+               CASE WHEN f.record_id IN (SELECT record_id FROM qc_validity_hit WHERE rule_id = 'V03')
+                    THEN NULL ELSE f.survey_date END AS survey_date,
+               f.reported_area_ha,
+               CASE WHEN v.is_valid THEN ROUND(g.geom_area_ha, 4) END AS geom_area_ha,
+               v.has_geom, v.is_valid AS geom_is_valid,
+               COALESCE(i.n_issues, 0) AS n_issues,
+               COALESCE(i.n_issues, 0) > 0 AS has_issue,
+               CASE i.max_lvl WHEN 3 THEN 'High' WHEN 2 THEN 'Medium' WHEN 1 THEN 'Low' ELSE '无问题' END AS max_priority_level,
+               f.geom_wkt
+        FROM fact_survey_parcel f
+        LEFT JOIN qc_area_assignment aa USING (record_id)
+        LEFT JOIN qc_geometry_validity v USING (record_id)
+        LEFT JOIN calc_parcel_geometry g USING (record_id)
+        LEFT JOIN iss i USING (record_id)
+        ORDER BY f.record_id""",
+    # 2. 质量问题（一行 = 一条记录触发一条规则）
+    "fact_issue": """
+        SELECT p.issue_id, p.record_id, p.parcel_id, p.batch_id, p.area_id, p.source_team AS team_id,
+               p.rule_id, i.detected_date, i.review_status, i.area_id_inferred,
+               p.issue_description, p.parcel_area_ha,
+               p.s_severity, p.i_impact, p.r_recurrence, p.priority_score, p.priority_level,
+               CASE p.priority_level WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END AS priority_sort
+        FROM fact_issue_priority p JOIN fact_quality_issue i USING (issue_id)
+        ORDER BY p.issue_id""",
+    # 3. 片区质量（一行 = 一个片区在一个批次）
+    "fact_area_quality": """
+        SELECT q.batch_id, q.area_id, q.n_records,
+               q.c_issue_pct, q.u_issue_pct, q.v_issue_pct, q.s_issue_pct, q.t_issue_pct,
+               ROUND(q.score_c, 1) AS score_c, ROUND(q.score_u, 1) AS score_u, ROUND(q.score_v, 1) AS score_v,
+               ROUND(q.score_s, 1) AS score_s, ROUND(q.score_t, 1) AS score_t,
+               q.quality_score, q.quality_rank, g.grade, g.grade_label,
+               g.n_severe_spatial, g.weakest_dimension, g.weakest_score,
+               s.spatial_issue_rate_pct, s.s01_invalid, s.s02_area_assign, s.s03_overlap, s.s04_shift
+        FROM fact_quality_score q
+        JOIN fact_area_grade g USING (batch_id, area_id)
+        LEFT JOIN stat_area_spatial_quality s USING (batch_id, area_id)
+        ORDER BY q.batch_id, q.area_id""",
+    # 4. 版本变化（一行 = 一个地块的 B001 → B002 比较）
+    "fact_version_change": """
+        SELECT parcel_id, area_id, record_b001, record_b002, presence, compare_status,
+               CASE compare_status WHEN 'STABLE' THEN '稳定' WHEN 'REAL_CHANGE' THEN '真实变化'
+                    WHEN 'SUSPECT_ERROR' THEN '疑似错误' WHEN 'NOT_COMPARABLE' THEN '无法比较'
+                    WHEN 'NEW' THEN '新增' WHEN 'REMOVED' THEN '消失' END AS compare_status_cn,
+               not_comparable_reason,
+               land_type_b001, land_type_b002, land_type_changed,
+               reported_b001, reported_b002, ROUND(geom_b001, 4) AS geom_b001, ROUND(geom_b002, 4) AS geom_b002,
+               ROUND(100 * geom_change_rate, 2)        AS geom_change_pct,
+               ROUND(100 * reported_change_rate, 2)    AS reported_change_pct,
+               ROUND(100 * unexplained_change_rate, 2) AS unexplained_change_pct
+        FROM qc_version_compare ORDER BY parcel_id""",
+    # 5. 片区 × 类别统计（99 个组合 × 2 批次）
+    "fact_area_landtype": """
+        SELECT batch_id, area_id, land_type_code, n_parcels, total_area_ha, avg_area_ha,
+               n_records_with_issue, issue_rate_pct
+        FROM stat_area_landtype ORDER BY 1, 2, 3""",
+}
+
+
+def add_xy(df):
+    """Power BI 默认地图需要经纬度，本项目是局部平面坐标。
+    所以给每个地块算一个代表点 (x, y)，在 Power BI 里用散点图画"地图"。
+    几何无效的图形质心会算偏，统一用外包框中心。"""
+    geom = shapely.from_wkt(df["geom_wkt"].astype(object).where(df["geom_wkt"].notna(), None))
+    c = shapely.centroid(shapely.envelope(geom))
+    df["x"] = shapely.get_x(c).round(1)
+    df["y"] = shapely.get_y(c).round(1)
+    return df.drop(columns="geom_wkt")
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    con = connect()
+    for name, sql in TABLES.items():
+        df = con.sql(sql).df()
+        if name == "fact_parcel_record":
+            df = add_xy(df)
+        df.to_csv(OUT / f"{name}.csv", index=False, encoding="utf-8-sig")
+        print(f"{name:22s} {len(df):6d} 行  {df.shape[1]:2d} 列")
+
+    # 模型自检：事实表的外键都能在维度表里找到
+    checks = [("fact_parcel_record", "area_id", "dim_area"), ("fact_parcel_record", "land_type_code", "dim_land_type"),
+              ("fact_parcel_record", "team_id", "dim_team"), ("fact_parcel_record", "batch_id", "dim_batch"),
+              ("fact_issue", "rule_id", "dim_rule"), ("fact_issue", "area_id", "dim_area"),
+              ("fact_issue", "record_id", "fact_parcel_record"), ("fact_area_quality", "area_id", "dim_area"),
+              ("fact_version_change", "area_id", "dim_area")]
+    print("\n外键检查（事实表中找不到对应维度的值的个数，空值除外）：")
+    for fact, col, dim in checks:
+        key = {"dim_land_type": "land_type_code", "dim_team": "team_id", "dim_batch": "batch_id",
+               "dim_rule": "rule_id", "fact_parcel_record": "record_id"}.get(dim, "area_id")
+        n = con.execute(f"""SELECT COUNT(*) FROM read_csv('{(OUT / f'{fact}.csv').as_posix()}') f
+                        WHERE f.{col} IS NOT NULL AND f.{col} NOT IN
+                        (SELECT {key} FROM read_csv('{(OUT / f'{dim}.csv').as_posix()}'))""").fetchone()[0]
+        print(f"  {fact}.{col} -> {dim}.{key}: {n}")
+    con.close()
+
+
+if __name__ == "__main__":
+    main()

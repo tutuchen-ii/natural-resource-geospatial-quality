@@ -12,7 +12,7 @@
 | 2 | DuckDB 建库、数据标准化、SQL 质量检查 | ✅ 完成 |
 | 3 | GeoPandas / Shapely 空间分析 | ✅ 完成 |
 | 4 | 版本比较、质量评分、异常分级、敏感性分析 | ✅ 完成 |
-| 5 | Power BI 看板、分析报告 | ⏳ |
+| 5 | Power BI 看板、分析报告 | 🔄 进行中 |
 
 ## 数据概览（第一阶段）
 
@@ -61,6 +61,7 @@ python src/run_pipeline.py   # 按顺序运行全部步骤
 | 12 | `sql/90_evaluate_rules.sql` | 用真值评估规则（唯一读取 ground_truth 的文件） |
 | 13 | `src/spatial_analysis.py` | 片区空间质量统计 + 地类分布图、异常位置图 |
 | 14 | `src/plot_quality_score.py` | 质量得分热力图、权重敏感性图 |
+| 15 | `src/export_powerbi.py` | 导出 Power BI 星型模型到 `dashboard/data/`（见 [数据模型说明](docs/powerbi_model.md)） |
 
 ## 空间质量分析（第三阶段）
 

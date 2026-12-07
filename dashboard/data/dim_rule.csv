@@ -1,0 +1,18 @@
+﻿rule_id,rule_name,rule_category,quality_dimension,issue_type,issue_class,issue_class_cn,severity,severity_score,threshold,description,implemented_in
+C01,上报面积与图形面积不一致,CONSISTENCY,有效性,AREA_MISMATCH,SUSPECT,疑似异常,Medium,3,0.1,|上报面积 − 图形面积| / 图形面积 > 10%,SQL
+M01,关键标识缺失,COMPLETENESS,完整性,MISSING_FIELD,DETERMINISTIC,确定性错误,High,4,,parcel_id / area_id / batch_id 任一为空，记录无法定位或追踪,SQL
+M02,业务属性缺失,COMPLETENESS,完整性,MISSING_FIELD,DETERMINISTIC,确定性错误,Medium,3,,land_type_code / reported_area / survey_date 任一为空,SQL
+M03,几何缺失,COMPLETENESS,完整性,MISSING_FIELD,DETERMINISTIC,确定性错误,High,4,,地块没有空间图形，无法做任何空间检查,SQL
+S01,几何无效,SPATIAL,空间,GEOMETRY_INVALID,DETERMINISTIC,确定性错误,High,5,,多边形自相交等，几何不合法,Python
+S02,地块越出所属片区,SPATIAL,空间,OUTSIDE_BOUNDARY,DETERMINISTIC,确定性错误,High,5,,地块落在所属片区内的面积占比 < 99%（含部分越界、整块位于其他片区、位于全部片区之外）,Python
+S03,地块重叠,SPATIAL,空间,OVERLAP,DETERMINISTIC,确定性错误,High,4,,同批次不同地块交叠面积 > 1 m²（共享边界不算；同一 parcel_id 的重复记录由 U01 处理）,Python
+S04,地块空间偏移,SPATIAL,空间,SPATIAL_SHIFT,SUSPECT,疑似异常,Medium,3,20.0,同一地块两批次质心距离 > 20 m（任一版本已有 S01–S03 空间问题的不参与比较）,Python
+T01,面积异常变化,TEMPORAL,时序,VERSION_AREA_JUMP,SUSPECT,疑似异常,Medium,3,0.2,图形未变而上报面积大幅变化：不可解释的面积变化率 > 20%（B001 已有问题的不参与）,SQL
+U01,同批次地块重复上报,UNIQUENESS,唯一性,DUPLICATE_ID,DETERMINISTIC,确定性错误,High,4,,同一批次中 parcel_id 出现多次；原记录与副本均需复核,SQL
+V01,非法类别编码,VALIDITY,有效性,INVALID_CODE,DETERMINISTIC,确定性错误,High,4,,类别编码经映射后仍无法对应 L01–L09,SQL
+V02,非法面积,VALIDITY,有效性,INVALID_AREA,DETERMINISTIC,确定性错误,Medium,3,0.0,上报面积 ≤ 0（本项目将 0 面积定义为需复核）,SQL
+V03,调查日期不合理,VALIDITY,有效性,INVALID_DATE,DETERMINISTIC,确定性错误,Medium,2,180.0,调查日期晚于入库日期，或早于批次开始前 180 天,SQL
+V04,批次编号不存在,VALIDITY,有效性,INVALID_REF,DETERMINISTIC,确定性错误,Medium,3,,batch_id 不在批次表中,SQL
+V05,片区编号不存在,VALIDITY,有效性,INVALID_REF,DETERMINISTIC,确定性错误,Medium,3,,area_id 不在片区表中,SQL
+V06,记录状态非法,VALIDITY,有效性,INVALID_ENUM,DETERMINISTIC,确定性错误,Low,2,,record_status 不属于 SUBMITTED / VERIFIED / REVISED,SQL
+V07,面积单位非法,VALIDITY,有效性,INVALID_ENUM,DETERMINISTIC,确定性错误,Medium,3,,area_unit 不属于 ha / mu,SQL
