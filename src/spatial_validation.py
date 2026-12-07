@@ -13,7 +13,7 @@
   第 4 步  S04 跨批次空间偏移（质心距离 + IoU）
 
 所有命中结果写入 DuckDB 表 qc_spatial_hit（record_id, rule_id, issue_description），
-由 sql/07_quality_issue.sql 汇总进质量问题表。
+由 sql/08_quality_issue.sql 汇总进质量问题表。
 """
 import re
 import sys

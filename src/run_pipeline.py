@@ -21,7 +21,8 @@ STEPS = [
     ["sql", "sql/04_uniqueness_check.sql"],
     ["sql", "sql/05_validity_check.sql"],
     ["sql", "sql/06_consistency_check.sql"],
-    ["sql", "sql/07_quality_issue.sql"],
+    ["sql", "sql/07_version_compare.sql"],
+    ["sql", "sql/08_quality_issue.sql"],
     ["sql", "sql/90_evaluate_rules.sql"],
     ["py", "src/spatial_analysis.py"],
 ]

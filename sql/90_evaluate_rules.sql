@@ -1,7 +1,7 @@
 -- =====================================================================
 -- 90_evaluate_rules.sql  ·  评估：SQL 质检规则的 Precision / Recall
 -- 运行：python src/run_sql.py sql/90_evaluate_rules.sql
--- 前置：01–07
+-- 前置：01–08
 --
 -- !! 这是唯一允许读取 ground_truth 的 SQL 文件，而且只用于"事后打分"，
 --    不参与任何检测。检测规则（01–07）从未读取过真值。
@@ -28,7 +28,8 @@ SELECT * FROM (VALUES
     ('GEOMETRY_INVALID', 'S01'),
     ('OUTSIDE_BOUNDARY', 'S02'),
     ('OVERLAP', 'S03'),
-    ('SPATIAL_SHIFT', 'S04')
+    ('SPATIAL_SHIFT', 'S04'),
+    ('VERSION_AREA_JUMP', 'T01')
 ) AS t(planted_issue, rule_key);
 
 WITH hit AS (
@@ -68,3 +69,19 @@ FROM gt g
 WHERE g.planted_issue <> 'NONE'
   AND g.record_id NOT IN (SELECT record_id FROM fact_quality_issue)
 GROUP BY ALL ORDER BY g.batch_id, n_not_detected_yet DESC;
+
+
+-- ---------------------------------------------------------------------
+-- 版本比较（07_version_compare.sql）的地块级评估：真实变化 vs 判定状态
+--   理想情况：真实变化 -> REAL_CHANGE / NEW / REMOVED；未变化 -> STABLE；
+--   T01 命中（SUSPECT_ERROR）应全部来自植入的面积类错误。
+-- ---------------------------------------------------------------------
+SELECT COALESCE(t.change_type, 'UNCHANGED') AS true_change, v.compare_status, COUNT(*) AS n_parcels
+FROM qc_version_compare v
+LEFT JOIN read_csv('data/ground_truth/true_changes.csv') t USING (parcel_id)
+GROUP BY ALL ORDER BY true_change, n_parcels DESC;
+
+-- T01 命中的记录在真值里是什么问题？
+SELECT g.planted_issue, COUNT(*) AS n
+FROM qc_version_hit h JOIN gt g USING (record_id)
+GROUP BY ALL ORDER BY n DESC;
