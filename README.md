@@ -62,6 +62,9 @@ python src/run_pipeline.py   # 按顺序运行全部步骤
 | 13 | `src/spatial_analysis.py` | 片区空间质量统计 + 地类分布图、异常位置图 |
 | 14 | `src/plot_quality_score.py` | 质量得分热力图、权重敏感性图 |
 | 15 | `src/export_powerbi.py` | 导出 Power BI 星型模型到 `dashboard/data/`（见 [数据模型说明](docs/powerbi_model.md)） |
+| 16 | `src/plot_dashboard_mockup.py` | 看板第 1 页设计预览图 |
+
+看板设计（5 页版面、DAX 度量值、核对值）见 [dashboard/dashboard_design.md](dashboard/dashboard_design.md)。
 
 ## 空间质量分析（第三阶段）
 

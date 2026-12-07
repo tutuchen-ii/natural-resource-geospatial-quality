@@ -29,6 +29,7 @@ STEPS = [
     ["py", "src/spatial_analysis.py"],
     ["py", "src/plot_quality_score.py"],
     ["py", "src/export_powerbi.py"],
+    ["py", "src/plot_dashboard_mockup.py"],
 ]
 
 for kind, path in STEPS:
