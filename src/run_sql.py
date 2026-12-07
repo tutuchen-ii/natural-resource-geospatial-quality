@@ -35,7 +35,8 @@ def main(sql_file: str):
                 print("（已执行）")
         except duckdb.Error as e:
             print(f"!! 出错了：{e}")
-            break
+            con.close()
+            sys.exit(1)  # 返回非零退出码，自动化流程（run_pipeline.py、CI）才能识别失败
     con.close()
 
 

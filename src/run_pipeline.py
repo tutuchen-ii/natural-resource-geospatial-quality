@@ -36,7 +36,7 @@ for kind, path in STEPS:
     cmd = [sys.executable, "src/run_sql.py", path] if kind == "sql" else [sys.executable, path]
     print(f"==> {path}", flush=True)
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
-    if r.returncode != 0 or "!! 出错了" in r.stdout:
+    if r.returncode != 0:  # run_sql.py 出错时返回退出码 1
         print(r.stdout[-3000:], r.stderr[-3000:])
         sys.exit(f"失败：{path}")
     if path.endswith("90_evaluate_rules.sql") or kind == "py":

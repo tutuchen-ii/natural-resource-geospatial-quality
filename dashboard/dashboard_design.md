@@ -125,7 +125,7 @@ CALCULATE ( COUNTROWS ( fact_version_change ),
 |---|---|---|---|
 | 左侧 | 矩阵（热力表） | 行 `dim_area[area_id]`；值 `score_c`、`score_u`、`score_v`、`score_s`、`score_t`、`quality_score`（均取"平均值"） | 条件格式 → 背景色 → 渐变（白 → 深蓝，最小 30、最大 100），与 `reports/figures/phase4_quality_score_heatmap.png` 一致 |
 | 右上 | 表 | `area_id`、`area_profile`、`grade`、`grade_label`、`weakest_dimension`、`n_severe_spatial` | `grade` 列用 `等级颜色` 着色；`n_severe_spatial > 0` 的单元格标红：综合分高也要关注硬伤 |
-| 右下 | 簇状条形图 | Y 轴 `dim_team[team_id]`；X 轴 `问题记录率` | 说明问题与作业小组相关（T05、T06 最高） |
+| 右下 | 簇状条形图 | Y 轴 `dim_team[team_id]`；X 轴 `问题记录率` | 按小组定位问题集中的来源（本数据集中 T05、T06 最高，为预设参数） |
 
 ## 4. 第 3 页：空间异常
 
@@ -158,7 +158,7 @@ CALCULATE ( COUNTROWS ( fact_version_change ),
 | 位置 | 视觉对象 | 字段 / 度量值 | 说明 |
 |---|---|---|---|
 | 顶部 | 切片器 | `fact_issue[priority_level]`（按钮样式）、`dim_rule[quality_dimension]` | 默认选中 High |
-| 左上 | 堆积条形图 | Y 轴 `dim_team[team_id]`；X 轴 `问题数`；图例 `priority_level` | High 集中在 T05、T06 |
+| 左上 | 堆积条形图 | Y 轴 `dim_team[team_id]`；X 轴 `问题数`；图例 `priority_level` | 各小组的高优先级问题分布 |
 | 右上 | 矩阵 | 行 `dim_rule[rule_name]`；列 `priority_level`；值 `问题数` | 每类问题的优先级分布 |
 | 底部 | 表（主体） | `priority_level`、`priority_score`、`issue_id`、`area_id`、`team_id`、`rule_id`、`issue_description`、`s_severity`、`i_impact`、`r_recurrence`、`parcel_area_ha`、`review_status` | 按 `priority_sort` 升序、`priority_score` 降序；`priority_level` 列按 High 红 / Medium 橙 / Low 灰着色 |
 
