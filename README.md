@@ -14,6 +14,8 @@
 | 4 | 版本比较、质量评分、异常分级、敏感性分析 | ✅ 完成 |
 | 5 | Power BI 看板、分析报告 | 🔄 进行中 |
 
+📄 **[分析报告](reports/analysis_report.md)**：六个业务问题的发现、规则可靠性、建议与局限。
+
 ## 数据概览（第一阶段）
 
 ![第一阶段预览](reports/figures/phase1_overview.png)
