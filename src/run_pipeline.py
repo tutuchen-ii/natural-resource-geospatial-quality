@@ -23,6 +23,7 @@ STEPS = [
     ["sql", "sql/06_consistency_check.sql"],
     ["sql", "sql/07_quality_issue.sql"],
     ["sql", "sql/90_evaluate_rules.sql"],
+    ["py", "src/spatial_analysis.py"],
 ]
 
 for kind, path in STEPS:

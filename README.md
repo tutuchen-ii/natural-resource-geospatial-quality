@@ -10,7 +10,7 @@
 |---|---|---|
 | 1 | 业务定义、数据字典、数据集构造（含异常注入与真值） | ✅ 完成 |
 | 2 | DuckDB 建库、数据标准化、SQL 质量检查 | ✅ 完成 |
-| 3 | GeoPandas / Shapely 空间分析 | 🔄 进行中 |
+| 3 | GeoPandas / Shapely 空间分析 | ✅ 完成 |
 | 4 | 版本比较、质量评分、异常分级、敏感性分析 | ⏳ |
 | 5 | Power BI 看板、分析报告 | ⏳ |
 
@@ -56,6 +56,19 @@ python src/run_pipeline.py   # 按顺序运行全部步骤
 | 7 | `sql/06_consistency_check.sql` | 一致性（纯 SQL 鞋带公式计算图形面积，排除几何无效记录） |
 | 8 | `sql/07_quality_issue.sql` | 规则表、质量问题表、质量汇总、99 组合统计 |
 | 9 | `sql/90_evaluate_rules.sql` | 用真值评估规则（唯一读取 ground_truth 的文件） |
+| 10 | `src/spatial_analysis.py` | 片区空间质量统计 + 地类分布图、异常位置图 |
+
+## 空间质量分析（第三阶段）
+
+空间问题率 = 命中任一空间规则（S01–S04）的记录 / 有图形的记录。B001 为 1.99%，B002 为 2.81%（B002 多了跨批次偏移 S04 这一类）。
+
+![各片区空间问题率](reports/figures/phase3_area_spatial_rate.png)
+
+问题集中在 A005、A007、A009、A010。这几个片区都由误差较高的 T05、T06 参与作业；问题率最低的 A001–A003 由 T01、T02 负责。说明空间问题主要跟作业团队有关，后续复核应优先安排这几个片区。
+
+![空间异常位置](reports/figures/phase3_spatial_issue_map.png)
+
+![B002 地类分布](reports/figures/phase3_land_type_map.png)
 
 几何有效性必须在面积一致性之前检查：自相交多边形的面积没有意义。第二阶段初版没有这一顺序，C01 曾把 41 条几何无效记录也报成面积不一致（Precision 0.52）；加入 S01 并排除无效几何后，C01 的 Precision 提升到 0.71。
 
