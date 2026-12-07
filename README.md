@@ -49,7 +49,7 @@ python src/run_pipeline.py   # 按顺序运行全部步骤
 |---|---|---|
 | 1 | `sql/01_create_tables.sql` | 原始层入库 + 初步探查 |
 | 2 | `sql/02_data_standardization.sql` | 标准化层：编码映射、单位换算、类型转换 |
-| 3 | `src/spatial_validation.py` | 空间图层（GeoPackage）+ 空间规则（S01 几何有效性、S02 区域归属…） |
+| 3 | `src/spatial_validation.py` | 空间图层（GeoPackage）+ 空间规则（S01 几何有效性、S02 区域归属、S03 重叠…） |
 | 4 | `sql/03_completeness_check.sql` | 完整性 |
 | 5 | `sql/04_uniqueness_check.sql` | 唯一性 |
 | 6 | `sql/05_validity_check.sql` | 有效性 |
@@ -71,8 +71,9 @@ python src/run_pipeline.py   # 按顺序运行全部步骤
 | C01 面积不一致 | AREA_MISMATCH | 0.71 | 1.00 | 其余 34 条命中为 B002 版本面积突变，同样是真实问题 |
 | S01 几何无效 | GEOMETRY_INVALID | 1.00 | 1.00 | |
 | S02 越出所属片区 | OUTSIDE_BOUNDARY | 1.00 | 1.00 | 另为 25 条缺失 area_id 的记录推断片区，全部正确 |
+| S03 地块重叠 | OVERLAP | 1.00 | 1.00 | 空间索引把约 580 万对候选压缩到 41 对 |
 
-尚未覆盖：地块重叠、空间偏移（第三阶段后续步骤）。规则说明见 [质量规则](docs/quality_rules.md)。
+尚未覆盖：跨批次空间偏移（第三阶段后续步骤）。规则说明见 [质量规则](docs/quality_rules.md)。
 
 ## 目录结构
 

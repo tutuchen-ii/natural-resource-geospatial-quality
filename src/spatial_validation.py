@@ -9,7 +9,7 @@
 本脚本按步骤逐步扩充：
   第 1 步  建立空间图层（GeoPackage） + S01 几何有效性
   第 2 步  S02 区域归属（越界），并为缺失 area_id 的记录推断片区
-  第 3 步  S03 地块重叠                     —— 待完成
+  第 3 步  S03 地块重叠（空间索引 + 交集面积）
   第 4 步  S04 跨批次空间偏移               —— 待完成
 
 所有命中结果写入 DuckDB 表 qc_spatial_hit（record_id, rule_id, issue_description），
@@ -17,6 +17,7 @@
 """
 import re
 import sys
+import time
 
 import pandas as pd
 import shapely
@@ -169,6 +170,70 @@ def check_area_assignment(parcels, areas, validity):
     return hits, res
 
 
+# ---------------------------------------------------------------------------
+# 第 3 步：S03 地块重叠
+# ---------------------------------------------------------------------------
+OVERLAP_MIN_M2 = 1.0   # 交叠面积 > 1 m² 才算重叠（项目自定义容差，过滤浮点误差和压线）
+
+
+def check_overlap(parcels, validity):
+    """
+    问题：同一批次里，两块不同的地是否互相压盖？
+
+    两个要点：
+    1. "相交"≠"重叠"。两块地共用一条边界，intersects 也会返回 True，
+       但这是正常相邻，不是问题。所以必须算交集的【面积】，面积 > 容差才算重叠。
+    2. 两两比较太慢。3,400 个地块两两组合约 580 万对，绝大多数相隔很远。
+       空间索引（STRtree，一种 R 树）先用外包矩形快速筛出"可能相交"的候选对，
+       只对候选对做精确的几何计算。
+    另外：同一 parcel_id 的两条记录（重复上报）几何本来就相同，已由 U01 报告，这里排除，避免重复计数。
+    """
+    ok = validity.set_index("record_id").is_valid
+    pairs_all, stats = [], []
+    for b, g in parcels[parcels.record_id.map(ok).fillna(False)].groupby("batch_id"):
+        g = g.reset_index(drop=True)
+        t0 = time.perf_counter()
+        # 1) 空间索引批量查询：返回 (输入序号, 树中序号) 两行数组
+        left, right = g.sindex.query(g.geometry, predicate="intersects")
+        keep = left < right                                   # 去掉自己和自己、以及 (j, i) 重复对
+        left, right = left[keep], right[keep]
+        same_parcel = g.parcel_id.values[left] == g.parcel_id.values[right]
+        n_dup_pairs = int(same_parcel.sum())
+        left, right = left[~same_parcel], right[~same_parcel]
+        # 2) 精确计算交集面积
+        inter_area = shapely.area(shapely.intersection(g.geometry.values[left], g.geometry.values[right]))
+        elapsed = time.perf_counter() - t0
+        is_overlap = inter_area > OVERLAP_MIN_M2
+        a_area = g.geometry.area.values
+        pairs = pd.DataFrame({
+            "batch_id": b,
+            "record_a": g.record_id.values[left][is_overlap], "record_b": g.record_id.values[right][is_overlap],
+            "parcel_a": g.parcel_id.values[left][is_overlap], "parcel_b": g.parcel_id.values[right][is_overlap],
+            "overlap_m2": inter_area[is_overlap].round(1),
+            "overlap_ratio": (inter_area / pd.Series(a_area[left]).combine(pd.Series(a_area[right]), min).values
+                              )[is_overlap].round(4),
+        })
+        pairs_all.append(pairs)
+        n = len(g)
+        stats.append(f"{b}: {n} 个地块，两两组合 {n * (n - 1) // 2:,} 对 -> 索引候选 {int(keep.sum())} 对"
+                     f"（其中重复上报 {n_dup_pairs} 对已排除）-> 仅接触 {int((~is_overlap).sum())} 对 -> "
+                     f"重叠 {int(is_overlap.sum())} 对，用时 {elapsed:.2f}s")
+    pairs = pd.concat(pairs_all, ignore_index=True)
+    for line in stats:
+        print("[S03] " + line)
+
+    # 3) 转成记录级命中：一对重叠 -> 两条记录各报一次（一个地块可能与多个地块重叠，描述合并）
+    long = pd.concat([
+        pairs.rename(columns={"record_a": "record_id", "parcel_b": "other"})[["record_id", "other", "overlap_m2", "overlap_ratio"]],
+        pairs.rename(columns={"record_b": "record_id", "parcel_a": "other"})[["record_id", "other", "overlap_m2", "overlap_ratio"]],
+    ])
+    long["txt"] = ("与地块 " + long.other.astype(str) + " 重叠 " + long.overlap_m2.round(0).astype(int).astype(str)
+                   + " m²（占较小地块 " + (long.overlap_ratio * 100).round(0).astype(int).astype(str) + "%）")
+    hits = (long.groupby("record_id").txt.agg("；".join).reset_index()
+                .rename(columns={"txt": "issue_description"}).assign(rule_id="S03"))
+    return hits[["record_id", "rule_id", "issue_description"]], pairs
+
+
 def main():
     con = connect()
     parcels = read_parcels(con)
@@ -183,7 +248,10 @@ def main():
     hits_s02, assignment = check_area_assignment(parcels, areas, validity)
     write_hits(con, "qc_area_assignment", assignment)
 
-    all_hits = pd.concat([hits_s01, hits_s02], ignore_index=True)
+    hits_s03, overlap_pairs = check_overlap(parcels, validity)
+    write_hits(con, "qc_overlap_pair", overlap_pairs)
+
+    all_hits = pd.concat([hits_s01, hits_s02, hits_s03], ignore_index=True)
     write_hits(con, "qc_spatial_hit", all_hits)
     print(f"空间规则命中合计 {len(all_hits)} 条，已写入 DuckDB 表 qc_spatial_hit")
     con.close()

@@ -26,7 +26,8 @@ SELECT * FROM (VALUES
     ('INVALID_DATE',  'V03'),
     ('AREA_MISMATCH', 'C01'),
     ('GEOMETRY_INVALID', 'S01'),
-    ('OUTSIDE_BOUNDARY', 'S02')
+    ('OUTSIDE_BOUNDARY', 'S02'),
+    ('OVERLAP', 'S03')
 ) AS t(planted_issue, rule_key);
 
 WITH hit AS (
