@@ -10,7 +10,7 @@
   第 1 步  建立空间图层（GeoPackage） + S01 几何有效性
   第 2 步  S02 区域归属（越界），并为缺失 area_id 的记录推断片区
   第 3 步  S03 地块重叠（空间索引 + 交集面积）
-  第 4 步  S04 跨批次空间偏移               —— 待完成
+  第 4 步  S04 跨批次空间偏移（质心距离 + IoU）
 
 所有命中结果写入 DuckDB 表 qc_spatial_hit（record_id, rule_id, issue_description），
 由 sql/07_quality_issue.sql 汇总进质量问题表。
@@ -234,6 +234,68 @@ def check_overlap(parcels, validity):
     return hits[["record_id", "rule_id", "issue_description"]], pairs
 
 
+# ---------------------------------------------------------------------------
+# 第 4 步：S04 跨批次空间偏移
+# ---------------------------------------------------------------------------
+SHIFT_THRESHOLD_M = 20.0   # 质心移动超过 20 m 视为疑似偏移（项目自定义阈值，见下方阈值分析）
+
+
+def check_spatial_shift(parcels, validity, earlier_hits):
+    """
+    问题：同一块地（同一 parcel_id）在 B001 和 B002 中的位置是否异常移动？
+
+    指标：
+      - 质心距离：两个版本中心点之间的距离（米）。整体平移会让它变大。
+      - IoU（交并比）= 交集面积 / 并集面积，1 表示完全重合。
+        边界重测（放大/缩小）时质心几乎不动，IoU 约等于面积比；
+        整体平移时面积不变，但 IoU 明显下降。两个指标配合，能区分"挪了位置"和"改了形状"。
+
+    哪些地块不参与判断（否则会把别的问题误报成偏移）：
+      - 任一版本缺几何或几何无效；
+      - 任一版本已经被 S01–S03 报告了空间问题。比如 B001 版本本身越界了，
+        到 B002 被改正，质心当然会"移动"，但那是 B001 的错，不是 B002 的偏移。
+    结果按 B002 记录报告（偏移发生在更新批次）。
+    """
+    ok = validity.set_index("record_id").is_valid
+    flagged = set(earlier_hits.record_id)
+    g = parcels[parcels.record_id.map(ok).fillna(False) & parcels.parcel_id.notna()]
+    # 重复上报的地块每批次取一条（记录号最小的一条）
+    g = g.sort_values("record_id").drop_duplicates(["batch_id", "parcel_id"])
+    b1 = g[g.batch_id == "B001"].set_index("parcel_id")
+    b2 = g[g.batch_id == "B002"].set_index("parcel_id")
+    common = b1.index.intersection(b2.index)
+    g1, g2 = b1.loc[common].geometry.values, b2.loc[common].geometry.values
+
+    inter = shapely.area(shapely.intersection(g1, g2))
+    union = shapely.area(shapely.union(g1, g2))
+    comp = pd.DataFrame({
+        "parcel_id": common,
+        "record_b001": b1.loc[common, "record_id"].values,
+        "record_b002": b2.loc[common, "record_id"].values,
+        "centroid_shift_m": shapely.distance(shapely.centroid(g1), shapely.centroid(g2)).round(2),
+        "iou": (inter / union).round(4),
+        "geom_area_change_pct": ((shapely.area(g2) - shapely.area(g1)) / shapely.area(g1) * 100).round(2),
+    })
+    comp["comparable"] = ~(comp.record_b001.isin(flagged) | comp.record_b002.isin(flagged))
+
+    c = comp[comp.comparable]
+    q = c.centroid_shift_m.quantile([0.5, 0.99]).round(2).tolist()
+    print(f"[S04] 两批次都有的地块 {len(comp)} 个，其中可比较 {len(c)} 个"
+          f"（{(~comp.comparable).sum()} 个因任一版本已有空间问题而排除）")
+    print(f"[S04] 质心距离：中位数 {q[0]} m，P99 {q[1]} m；阈值分析 "
+          + "，".join(f">{t}m: {(c.centroid_shift_m > t).sum()} 个" for t in (2, 5, 10, 20, 30)))
+
+    bad = c[c.centroid_shift_m > SHIFT_THRESHOLD_M]
+    hits = pd.DataFrame({
+        "record_id": bad.record_b002,
+        "rule_id": "S04",
+        "issue_description": ("相对 B001 质心偏移 " + bad.centroid_shift_m.round(1).astype(str) + " m，IoU "
+                              + bad.iou.round(2).astype(str) + "，面积变化 "
+                              + bad.geom_area_change_pct.round(1).astype(str) + "%"),
+    })
+    return hits, comp
+
+
 def main():
     con = connect()
     parcels = read_parcels(con)
@@ -251,7 +313,10 @@ def main():
     hits_s03, overlap_pairs = check_overlap(parcels, validity)
     write_hits(con, "qc_overlap_pair", overlap_pairs)
 
-    all_hits = pd.concat([hits_s01, hits_s02, hits_s03], ignore_index=True)
+    hits_s04, geom_change = check_spatial_shift(parcels, validity, pd.concat([hits_s01, hits_s02, hits_s03]))
+    write_hits(con, "qc_parcel_geom_change", geom_change)
+
+    all_hits = pd.concat([hits_s01, hits_s02, hits_s03, hits_s04], ignore_index=True)
     write_hits(con, "qc_spatial_hit", all_hits)
     print(f"空间规则命中合计 {len(all_hits)} 条，已写入 DuckDB 表 qc_spatial_hit")
     con.close()

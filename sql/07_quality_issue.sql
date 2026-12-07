@@ -41,7 +41,7 @@ SELECT * FROM (VALUES
   ('S01','几何无效',             'SPATIAL',     'GEOMETRY_INVALID','DETERMINISTIC','High',  5, NULL, '多边形自相交等，几何不合法',                                               TRUE, 'Python'),
   ('S02','地块越出所属片区',     'SPATIAL',     'OUTSIDE_BOUNDARY','DETERMINISTIC','High',  5, NULL, '地块落在所属片区内的面积占比 < 99%（含部分越界、整块位于其他片区、位于全部片区之外）', TRUE, 'Python'),
   ('S03','地块重叠',             'SPATIAL',     'OVERLAP',         'DETERMINISTIC','High',  4, NULL, '同批次不同地块交叠面积 > 1 m²（共享边界不算；同一 parcel_id 的重复记录由 U01 处理）', TRUE, 'Python'),
-  ('S04','地块空间偏移',         'SPATIAL',     'SPATIAL_SHIFT',   'SUSPECT',      'Medium',3, 20,   '同一地块两批次质心距离 > 20 m',                                            FALSE,'Python（第三阶段）'),
+  ('S04','地块空间偏移',         'SPATIAL',     'SPATIAL_SHIFT',   'SUSPECT',      'Medium',3, 20,   '同一地块两批次质心距离 > 20 m（任一版本已有 S01–S03 空间问题的不参与比较）', TRUE, 'Python'),
   ('T01','面积异常变化',         'TEMPORAL',    'VERSION_AREA_JUMP','SUSPECT',     'Medium',3, NULL, '同一地块两批次面积变化率超过阈值（第四阶段做敏感性分析后确定）',           FALSE,'SQL（第四阶段）')
 ) AS t(rule_id, rule_name, rule_category, issue_type, issue_class, severity, severity_score,
        threshold, description, is_active, implemented_in);
