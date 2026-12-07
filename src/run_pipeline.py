@@ -24,6 +24,7 @@ STEPS = [
     ["sql", "sql/07_version_compare.sql"],
     ["sql", "sql/08_quality_issue.sql"],
     ["sql", "sql/09_quality_score.sql"],
+    ["sql", "sql/10_grade_priority.sql"],
     ["sql", "sql/90_evaluate_rules.sql"],
     ["py", "src/spatial_analysis.py"],
     ["py", "src/plot_quality_score.py"],
