@@ -1,0 +1,132 @@
+table fact_issue
+	lineageTag: a3cfd917-e34d-5434-bb8f-a5b309724d77
+
+	column 'issue_id'
+		dataType: string
+		lineageTag: ea08b0f3-b53a-5911-ace5-99626b8ea574
+		summarizeBy: none
+		sourceColumn: issue_id
+
+	column 'record_id'
+		dataType: string
+		lineageTag: 0e1cac52-d6cb-5213-ad51-10f2366b6586
+		summarizeBy: none
+		sourceColumn: record_id
+
+	column 'parcel_id'
+		dataType: string
+		lineageTag: 6f3f002d-369f-501a-a984-2f3867d093d8
+		summarizeBy: none
+		sourceColumn: parcel_id
+
+	column 'batch_id'
+		dataType: string
+		isHidden
+		lineageTag: 236ee978-ae56-5711-8f3e-eb14205580f8
+		summarizeBy: none
+		sourceColumn: batch_id
+
+	column 'area_id'
+		dataType: string
+		isHidden
+		lineageTag: e898017f-2e8f-55e9-a9c8-acbd3afc606e
+		summarizeBy: none
+		sourceColumn: area_id
+
+	column 'team_id'
+		dataType: string
+		isHidden
+		lineageTag: a119e570-579b-5f66-bd0b-12c18d0f00b1
+		summarizeBy: none
+		sourceColumn: team_id
+
+	column 'rule_id'
+		dataType: string
+		isHidden
+		lineageTag: 0cd52a22-9abe-5fb9-bba2-1c1f34791ada
+		summarizeBy: none
+		sourceColumn: rule_id
+
+	column 'detected_date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 0c4ceaec-2afd-5209-a65e-c1e975ea93b7
+		summarizeBy: none
+		sourceColumn: detected_date
+
+	column 'review_status'
+		dataType: string
+		lineageTag: e249b9a7-08ad-5855-a01c-ba3bee6626e2
+		summarizeBy: none
+		sourceColumn: review_status
+
+	column 'area_id_inferred'
+		dataType: boolean
+		lineageTag: c41aeb8f-4484-51b5-9ed4-e62d3b23bd58
+		summarizeBy: none
+		sourceColumn: area_id_inferred
+
+	column 'issue_description'
+		dataType: string
+		lineageTag: 7deac918-018b-510e-8fb9-45933504c784
+		summarizeBy: none
+		sourceColumn: issue_description
+
+	column 'parcel_area_ha'
+		dataType: double
+		lineageTag: fd569e67-0f04-50ae-9596-237ed33fbadf
+		summarizeBy: none
+		sourceColumn: parcel_area_ha
+
+	column 's_severity'
+		dataType: int64
+		formatString: 0
+		lineageTag: 943dda6a-df4d-5784-98ae-7c2aed53beab
+		summarizeBy: none
+		sourceColumn: s_severity
+
+	column 'i_impact'
+		dataType: int64
+		formatString: 0
+		lineageTag: 5695927a-ab89-593d-b46d-efaae9ed3f56
+		summarizeBy: none
+		sourceColumn: i_impact
+
+	column 'r_recurrence'
+		dataType: int64
+		formatString: 0
+		lineageTag: 54623c86-a591-5273-bf2c-20b5920c8b9c
+		summarizeBy: none
+		sourceColumn: r_recurrence
+
+	column 'priority_score'
+		dataType: double
+		lineageTag: 4f003aa9-4324-5553-aae9-968c21161a80
+		summarizeBy: none
+		sourceColumn: priority_score
+
+	column 'priority_level'
+		dataType: string
+		lineageTag: 4b95908b-13a5-5744-a061-f4ddfaca20a3
+		summarizeBy: none
+		sourceColumn: priority_level
+
+	column 'priority_sort'
+		dataType: int64
+		formatString: 0
+		lineageTag: 72f6b2a6-d803-59ba-945a-629d7de20e4e
+		summarizeBy: none
+		sourceColumn: priority_sort
+
+	partition fact_issue = m
+		mode: import
+		source =
+				let
+				    源 = Csv.Document(File.Contents(DataFolder & "fact_issue.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    提升标题 = Table.PromoteHeaders(源, [PromoteAllScalars = true]),
+				    类型 = Table.TransformColumnTypes(提升标题, {{"issue_id", type text}, {"record_id", type text}, {"parcel_id", type text}, {"batch_id", type text}, {"area_id", type text}, {"team_id", type text}, {"rule_id", type text}, {"detected_date", type date}, {"review_status", type text}, {"area_id_inferred", type logical}, {"issue_description", type text}, {"parcel_area_ha", type number}, {"s_severity", Int64.Type}, {"i_impact", Int64.Type}, {"r_recurrence", Int64.Type}, {"priority_score", type number}, {"priority_level", type text}, {"priority_sort", Int64.Type}}, "en-US"),
+				    去错误 = Table.ReplaceErrorValues(类型, List.Transform({"detected_date", "parcel_area_ha", "s_severity", "i_impact", "r_recurrence", "priority_score", "priority_sort"}, each {_, null}))
+				in
+				    去错误
+
+	annotation PBI_ResultType = Table

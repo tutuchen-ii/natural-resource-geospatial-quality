@@ -1,0 +1,136 @@
+table fact_parcel_record
+	lineageTag: 5d85e519-b2a3-5b77-b309-e6805631f614
+
+	column 'record_id'
+		dataType: string
+		lineageTag: 8bf1158b-58f8-5856-b746-2ebd62ab0345
+		summarizeBy: none
+		sourceColumn: record_id
+
+	column 'parcel_id'
+		dataType: string
+		lineageTag: c7a2c71a-a6fe-5998-91b5-22e8986e56a9
+		summarizeBy: none
+		sourceColumn: parcel_id
+
+	column 'batch_id'
+		dataType: string
+		isHidden
+		lineageTag: 326063f8-42d3-5e62-b829-1eed04dbb081
+		summarizeBy: none
+		sourceColumn: batch_id
+
+	column 'area_id'
+		dataType: string
+		isHidden
+		lineageTag: 13373a6e-00e0-59f4-85bc-b6b465fbd829
+		summarizeBy: none
+		sourceColumn: area_id
+
+	column 'area_id_inferred'
+		dataType: boolean
+		lineageTag: 366cf7d8-e5ed-5e2e-a4f1-5608818ce587
+		summarizeBy: none
+		sourceColumn: area_id_inferred
+
+	column 'land_type_code'
+		dataType: string
+		isHidden
+		lineageTag: 9b7e6ef3-c29c-5066-9673-d641559ab146
+		summarizeBy: none
+		sourceColumn: land_type_code
+
+	column 'team_id'
+		dataType: string
+		isHidden
+		lineageTag: 45b1042d-6dac-573f-a027-ea66f7f87f69
+		summarizeBy: none
+		sourceColumn: team_id
+
+	column 'survey_date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		isHidden
+		lineageTag: d1532d17-b112-5660-98ce-49a8af7e2622
+		summarizeBy: none
+		sourceColumn: survey_date
+
+	column 'reported_area_ha'
+		dataType: double
+		lineageTag: 9f4b5463-9162-56e3-b980-d1e4cabb022a
+		summarizeBy: none
+		sourceColumn: reported_area_ha
+
+	column 'geom_area_ha'
+		dataType: double
+		lineageTag: 5edb2143-8429-53e9-90ee-50260eb5dabe
+		summarizeBy: none
+		sourceColumn: geom_area_ha
+
+	column 'has_geom'
+		dataType: boolean
+		lineageTag: a938ec85-5b60-5e69-91c4-5205ba30f55b
+		summarizeBy: none
+		sourceColumn: has_geom
+
+	column 'geom_is_valid'
+		dataType: boolean
+		lineageTag: a33c04ea-a6cb-5d17-ae3a-ab6f5718c44c
+		summarizeBy: none
+		sourceColumn: geom_is_valid
+
+	column 'n_issues'
+		dataType: int64
+		formatString: 0
+		lineageTag: 07f5aa6e-45f7-5f77-9181-924d64c4b27d
+		summarizeBy: none
+		sourceColumn: n_issues
+
+	column 'has_issue'
+		dataType: boolean
+		lineageTag: 328aec96-ce35-56ee-83c0-657a185636a7
+		summarizeBy: none
+		sourceColumn: has_issue
+
+	column 'max_priority_level'
+		dataType: string
+		lineageTag: 66bd63cb-4631-5961-b54d-7b69cfb5e7e7
+		summarizeBy: none
+		sourceColumn: max_priority_level
+
+	column 'easting_m'
+		dataType: double
+		lineageTag: 79050824-6fa0-53b1-85be-6c8601de27d0
+		summarizeBy: none
+		sourceColumn: easting_m
+
+	column 'northing_m'
+		dataType: double
+		lineageTag: fdb99ace-9c34-570f-ad4b-6130e8ff59c8
+		summarizeBy: none
+		sourceColumn: northing_m
+
+	column 'longitude'
+		dataType: double
+		lineageTag: 97cf1b01-3c02-568f-b297-a8ace059aa00
+		summarizeBy: none
+		sourceColumn: longitude
+
+	column 'latitude'
+		dataType: double
+		lineageTag: 5dc14f26-44bb-504d-85e6-6233ec3ff6ef
+		summarizeBy: none
+		sourceColumn: latitude
+
+	partition fact_parcel_record = m
+		mode: import
+		source =
+				let
+				    源 = Csv.Document(File.Contents(DataFolder & "fact_parcel_record.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    提升标题 = Table.PromoteHeaders(源, [PromoteAllScalars = true]),
+				    类型 = Table.TransformColumnTypes(提升标题, {{"record_id", type text}, {"parcel_id", type text}, {"batch_id", type text}, {"area_id", type text}, {"area_id_inferred", type logical}, {"land_type_code", type text}, {"team_id", type text}, {"survey_date", type date}, {"reported_area_ha", type number}, {"geom_area_ha", type number}, {"has_geom", type logical}, {"geom_is_valid", type logical}, {"n_issues", Int64.Type}, {"has_issue", type logical}, {"max_priority_level", type text}, {"easting_m", type number}, {"northing_m", type number}, {"longitude", type number}, {"latitude", type number}}, "en-US"),
+				    去错误 = Table.ReplaceErrorValues(类型, List.Transform({"survey_date", "reported_area_ha", "geom_area_ha", "n_issues", "easting_m", "northing_m", "longitude", "latitude"}, each {_, null}))
+				in
+				    去错误
+
+	annotation PBI_ResultType = Table

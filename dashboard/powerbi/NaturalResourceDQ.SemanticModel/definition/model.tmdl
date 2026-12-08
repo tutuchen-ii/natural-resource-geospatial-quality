@@ -1,0 +1,27 @@
+model Model
+	culture: zh-CN
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: zh-CN
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["DataFolder","dim_area","dim_batch","dim_date","dim_land_type","dim_rule","dim_team","fact_parcel_record","fact_issue","fact_area_quality","fact_version_change","fact_area_landtype","geo_feature","_度量值"]
+
+ref table '_度量值'
+ref table dim_area
+ref table dim_batch
+ref table dim_date
+ref table dim_land_type
+ref table dim_rule
+ref table dim_team
+ref table fact_parcel_record
+ref table fact_issue
+ref table fact_area_quality
+ref table fact_version_change
+ref table fact_area_landtype
+ref table geo_feature
+
+ref cultureInfo zh-CN

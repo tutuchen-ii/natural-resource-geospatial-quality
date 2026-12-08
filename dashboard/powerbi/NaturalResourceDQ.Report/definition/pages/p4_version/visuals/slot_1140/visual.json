@@ -1,0 +1,50 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "slot_1140",
+  "position": {
+    "x": 1140,
+    "y": 10,
+    "z": 3000,
+    "height": 48,
+    "width": 124,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "小组",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "fontFamily": "Microsoft YaHei",
+                      "color": "#1F2933"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "不适用（按地块比较）",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "fontFamily": "Microsoft YaHei",
+                      "color": "#7B8794"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

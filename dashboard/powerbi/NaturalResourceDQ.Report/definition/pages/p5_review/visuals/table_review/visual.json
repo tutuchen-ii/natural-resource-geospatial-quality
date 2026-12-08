@@ -1,0 +1,284 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "table_review",
+  "position": {
+    "x": 16,
+    "y": 348,
+    "z": 8000,
+    "height": 338,
+    "width": 1248,
+    "tabOrder": 8000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_issue"
+                    }
+                  },
+                  "Property": "priority_level"
+                }
+              },
+              "queryRef": "fact_issue.priority_level",
+              "nativeQueryRef": "priority_level",
+              "displayName": "优先级"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_issue"
+                    }
+                  },
+                  "Property": "priority_score"
+                }
+              },
+              "queryRef": "fact_issue.priority_score",
+              "nativeQueryRef": "priority_score",
+              "displayName": "得分"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_issue"
+                    }
+                  },
+                  "Property": "issue_id"
+                }
+              },
+              "queryRef": "fact_issue.issue_id",
+              "nativeQueryRef": "issue_id",
+              "displayName": "问题编号"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_issue"
+                    }
+                  },
+                  "Property": "area_id"
+                }
+              },
+              "queryRef": "fact_issue.area_id",
+              "nativeQueryRef": "area_id",
+              "displayName": "片区"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_issue"
+                    }
+                  },
+                  "Property": "team_id"
+                }
+              },
+              "queryRef": "fact_issue.team_id",
+              "nativeQueryRef": "team_id",
+              "displayName": "小组"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_issue"
+                    }
+                  },
+                  "Property": "rule_id"
+                }
+              },
+              "queryRef": "fact_issue.rule_id",
+              "nativeQueryRef": "rule_id",
+              "displayName": "规则"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_issue"
+                    }
+                  },
+                  "Property": "issue_description"
+                }
+              },
+              "queryRef": "fact_issue.issue_description",
+              "nativeQueryRef": "issue_description",
+              "displayName": "问题描述"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_issue"
+                    }
+                  },
+                  "Property": "s_severity"
+                }
+              },
+              "queryRef": "fact_issue.s_severity",
+              "nativeQueryRef": "s_severity",
+              "displayName": "S"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_issue"
+                    }
+                  },
+                  "Property": "i_impact"
+                }
+              },
+              "queryRef": "fact_issue.i_impact",
+              "nativeQueryRef": "i_impact",
+              "displayName": "I"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_issue"
+                    }
+                  },
+                  "Property": "r_recurrence"
+                }
+              },
+              "queryRef": "fact_issue.r_recurrence",
+              "nativeQueryRef": "r_recurrence",
+              "displayName": "R"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_issue"
+                    }
+                  },
+                  "Property": "parcel_area_ha"
+                }
+              },
+              "queryRef": "fact_issue.parcel_area_ha",
+              "nativeQueryRef": "parcel_area_ha",
+              "displayName": "面积 ha"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_issue"
+                    }
+                  },
+                  "Property": "review_status"
+                }
+              },
+              "queryRef": "fact_issue.review_status",
+              "nativeQueryRef": "review_status",
+              "displayName": "复核状态"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fact_issue"
+                  }
+                },
+                "Property": "priority_sort"
+              }
+            },
+            "direction": "Ascending"
+          },
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fact_issue"
+                  }
+                },
+                "Property": "priority_score"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": false
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'复核清单（优先级 = 0.5×严重度 S + 0.3×影响面积 I + 0.2×重复出现 R）'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

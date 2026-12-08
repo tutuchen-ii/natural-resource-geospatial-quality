@@ -16,8 +16,9 @@ from matplotlib.patches import FancyBboxPatch, Patch
 from spatial_common import ROOT, connect
 
 sys.stdout.reconfigure(encoding="utf-8")
-plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "DejaVu Sans"]
-plt.rcParams["axes.unicode_minus"] = False
+from plot_fonts import setup_chinese_font  # noqa: E402  中文字体回退（Windows / macOS / Linux）
+
+setup_chinese_font()
 OUT = ROOT / "dashboard" / "mockups" / "page1_overview_mockup.png"
 GRADE_COLOR = {"A": "#2E7D32", "B": "#6BA4D9", "C": "#E8A33D", "D": "#C62828"}
 BATCH_COLOR = {"B001": "#9FB7D6", "B002": "#2B5C99"}

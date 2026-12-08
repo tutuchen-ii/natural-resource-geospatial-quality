@@ -133,12 +133,94 @@ def add_xy(df):
     return df.drop(columns="geom_wkt")
 
 
+def build_geo_feature(con, parcels):
+    """给 Power BI 的 Python 视觉对象准备的图形表（一行一个图形，坐标 EPSG:4547，WKT 保留 2 位小数 = 1 cm）。
+
+    feature_type 取值：
+      parcel                地块多边形（按优先级着色的底图）
+      area                  片区边界；按 批次 × 小组 复制，切片时边界不会被一起筛掉（画图时按 feature_id 去重）
+      s01_self_intersection S01 自相交地块的原始轮廓
+      s01_point             S01 自相交的交叉点（取自 Shapely is_valid_reason 报告的位置）
+      s02_outside           S02 越界部分 = 地块 − 所填片区边界
+      s03_overlap           S03 两块地的重叠区域 = 交集；每对重叠各写给两条记录，筛选任一小组都能看到
+      s04_previous          S04 偏移地块在 B001 的旧位置（只挂在 B002 上）
+    异常图层只取 fact_issue 中真实命中的记录，不另作判断，因此与规则结果一一对应。"""
+    p = parcels[parcels["geom_wkt"].notna()].copy()
+    p["geom"] = shapely.from_wkt(p["geom_wkt"].astype(object))
+    by_rec = p.set_index("record_id")
+
+    def wkt(g):
+        return shapely.to_wkt(g, rounding_precision=2, trim=True)
+
+    def row(ftype, fid, rec, g, level=None):
+        r = by_rec.loc[rec]
+        return {"feature_type": ftype, "feature_id": fid, "batch_id": r["batch_id"], "area_id": r["area_id"],
+                "team_id": r["team_id"], "priority_level": level if level is not None else r["max_priority_level"],
+                "wkt": g if isinstance(g, str) else wkt(g)}
+
+    par = pd.DataFrame({
+        "feature_type": "parcel", "feature_id": p["record_id"].values, "batch_id": p["batch_id"].values,
+        "area_id": p["area_id"].values, "team_id": p["team_id"].values,
+        "priority_level": p["max_priority_level"].values, "wkt": wkt(p["geom"].values)})
+
+    areas = con.sql("SELECT area_id, geom_wkt FROM dim_area_boundary ORDER BY area_id").df()
+    area_geom = dict(zip(areas["area_id"], shapely.from_wkt(areas["geom_wkt"].astype(object))))
+    hits = con.sql("SELECT DISTINCT rule_id, record_id FROM fact_quality_issue "
+                   "WHERE rule_id IN ('S01','S02','S03','S04')").df()
+    hit = {r: set(hits.loc[hits.rule_id == r, "record_id"]) & set(by_rec.index) for r in ("S01", "S02", "S03", "S04")}
+
+    rows = []
+    # S01 自相交：原轮廓 + 交叉点
+    for rec in sorted(hit["S01"]):
+        g = by_rec.at[rec, "geom"]
+        rows.append(row("s01_self_intersection", rec, rec, g))
+        reason = shapely.is_valid_reason(g)  # 例："Self-intersection[415612.8 2551813.8]"
+        if "[" in reason:
+            x, y = map(float, reason[reason.index("[") + 1:reason.index("]")].split()[:2])
+            rows.append(row("s01_point", rec, rec, shapely.Point(x, y)))
+    # S02 越界：地块减去所填片区边界
+    for rec in sorted(hit["S02"]):
+        g, aid = shapely.make_valid(by_rec.at[rec, "geom"]), by_rec.at[rec, "area_id"]
+        out = g.difference(area_geom[aid]) if aid in area_geom else g
+        if not out.is_empty:
+            rows.append(row("s02_outside", rec, rec, out))
+    # S03 重叠：交集区域
+    pairs = con.sql("SELECT record_a, record_b FROM qc_overlap_pair").df()
+    for a, b in zip(pairs.record_a, pairs.record_b):
+        if a not in by_rec.index or b not in by_rec.index:
+            continue
+        inter = shapely.make_valid(by_rec.at[a, "geom"]).intersection(shapely.make_valid(by_rec.at[b, "geom"]))
+        inter = shapely.get_parts(inter)
+        inter = shapely.multipolygons([g for g in inter if g.geom_type == "Polygon"])
+        if not inter.is_empty:
+            for rec in (a, b):
+                rows.append(row("s03_overlap", f"{a}|{b}", rec, inter))
+    # S04 偏移：B001 的旧位置
+    b001 = p[p.batch_id == "B001"].drop_duplicates("parcel_id").set_index("parcel_id")["geom"]
+    for rec in sorted(hit["S04"]):
+        pid = by_rec.at[rec, "parcel_id"]
+        if pid in b001.index:
+            rows.append(row("s04_previous", rec, rec, b001[pid]))
+
+    batches = [r[0] for r in con.execute("SELECT DISTINCT batch_id FROM fact_survey_parcel ORDER BY 1").fetchall()]
+    teams = sorted(parcels["team_id"].dropna().unique())
+    rows += [{"feature_type": "area", "feature_id": a, "batch_id": b, "area_id": a, "team_id": t,
+              "priority_level": None, "wkt": wkt(g)}
+             for a, g in area_geom.items() for b in batches for t in teams]
+    out = pd.concat([par, pd.DataFrame(rows)], ignore_index=True)
+    print("geo_feature 图层：", out.feature_type.value_counts().to_dict())
+    return out
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     con = connect()
     for name, sql in TABLES.items():
         df = con.sql(sql).df()
         if name == "fact_parcel_record":
+            geo_feature = build_geo_feature(con, df)
+            geo_feature.to_csv(OUT / "geo_feature.csv", index=False, encoding="utf-8-sig")
+            print(f"{'geo_feature':22s} {len(geo_feature):6d} 行  {geo_feature.shape[1]:2d} 列")
             df = add_xy(df)
         df.to_csv(OUT / f"{name}.csv", index=False, encoding="utf-8-sig")
         print(f"{name:22s} {len(df):6d} 行  {df.shape[1]:2d} 列")
@@ -148,7 +230,8 @@ def main():
               ("fact_parcel_record", "team_id", "dim_team"), ("fact_parcel_record", "batch_id", "dim_batch"),
               ("fact_issue", "rule_id", "dim_rule"), ("fact_issue", "area_id", "dim_area"),
               ("fact_issue", "record_id", "fact_parcel_record"), ("fact_area_quality", "area_id", "dim_area"),
-              ("fact_version_change", "area_id", "dim_area")]
+              ("fact_version_change", "area_id", "dim_area"), ("geo_feature", "area_id", "dim_area"),
+              ("geo_feature", "batch_id", "dim_batch"), ("geo_feature", "team_id", "dim_team")]
     print("\n外键检查（事实表中找不到对应维度的值的个数，空值除外）：")
     for fact, col, dim in checks:
         key = {"dim_land_type": "land_type_code", "dim_team": "team_id", "dim_batch": "batch_id",

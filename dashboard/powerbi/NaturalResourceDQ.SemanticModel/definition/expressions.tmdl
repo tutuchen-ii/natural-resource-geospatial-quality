@@ -1,0 +1,4 @@
+expression DataFolder = "C:\path\to\natural-resource-geospatial-quality\dashboard\data\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: 8b663317-31da-512a-a494-4fef91c63e88
+
+	annotation PBI_ResultType = Text

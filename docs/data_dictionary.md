@@ -4,13 +4,13 @@
 
 ## 0. 数据分层与文件位置
 
-| 层 | 目录 | 说明 | 本阶段状态 |
+| 层 | 目录 | 说明 | 状态 |
 |---|---|---|---|
-| 原始层 Raw | `data/raw/` | “各小组提交上来的原样数据”，带编码、单位不统一等问题 | ✅ 已生成 |
-| 真值 Ground truth | `data/ground_truth/` | 植入异常与真实变化的标签，**只用于事后评估，严禁作为检测输入** | ✅ 已生成 |
-| 样例 Sample | `data/sample/` | 每批次前 200 行 + 全部维度表，便于在 GitHub 直接浏览 | ✅ 已生成 |
-| 标准化层 Clean | `data/processed/` | 统一编码、单位、类型后的数据（DuckDB） | 第二阶段 |
-| 空间层 Spatial | `data/spatial/` | GeoPackage | 第三阶段（需要 GeoPandas） |
+| 原始层 Raw | `data/raw/` | “各小组提交上来的原样数据”，带编码、单位不统一等问题 | 运行 `src/generate_data.py` 后生成（不入库） |
+| 真值 Ground truth | `data/ground_truth/` | 植入异常与真实变化的标签，**只用于事后评估，严禁作为检测输入** | ✅ 已入库 |
+| 样例 Sample | `data/sample/` | 每批次前 200 行 + 全部维度表，便于在 GitHub 直接浏览 | ✅ 已入库 |
+| 标准化层 Clean | `data/processed/` | 统一编码、单位、类型后的数据（DuckDB） | 运行 `src/run_pipeline.py` 后生成（不入库，仓库中为空目录） |
+| 空间层 Spatial | `data/spatial/` | GeoPackage（EPSG:4547） | 运行 `src/run_pipeline.py` 后生成（不入库，仓库中为空目录） |
 
 几何字段在第一阶段以 **WKT 文本**（`POLYGON ((x y, ...))`）保存在 CSV 中，这样只用 pandas 就能读，第三阶段再转换成 GeoPackage。
 

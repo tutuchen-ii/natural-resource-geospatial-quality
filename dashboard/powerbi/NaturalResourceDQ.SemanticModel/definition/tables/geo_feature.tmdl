@@ -1,0 +1,58 @@
+table geo_feature
+	lineageTag: b2f0fafe-6840-5682-9d91-968fb60b8797
+
+	column 'feature_type'
+		dataType: string
+		lineageTag: b94b3c0b-cbfe-5dbd-a668-4ec183eaf58c
+		summarizeBy: none
+		sourceColumn: feature_type
+
+	column 'feature_id'
+		dataType: string
+		lineageTag: 5815347d-c029-5db9-bbdd-49dee594d2e4
+		summarizeBy: none
+		sourceColumn: feature_id
+
+	column 'batch_id'
+		dataType: string
+		isHidden
+		lineageTag: e01b6c1d-8670-576e-9c9f-4b8c047560ef
+		summarizeBy: none
+		sourceColumn: batch_id
+
+	column 'area_id'
+		dataType: string
+		lineageTag: a4d7429b-8343-562f-90df-b5a7e5a012a2
+		summarizeBy: none
+		sourceColumn: area_id
+
+	column 'team_id'
+		dataType: string
+		isHidden
+		lineageTag: 02c37d23-7c71-5732-b318-fe996a2581af
+		summarizeBy: none
+		sourceColumn: team_id
+
+	column 'priority_level'
+		dataType: string
+		lineageTag: b7c3d7fc-47a8-5b3d-8a02-ae76f91fdcf2
+		summarizeBy: none
+		sourceColumn: priority_level
+
+	column 'wkt'
+		dataType: string
+		lineageTag: b73693cc-b774-5c43-874c-f4eb7a2608ec
+		summarizeBy: none
+		sourceColumn: wkt
+
+	partition geo_feature = m
+		mode: import
+		source =
+				let
+				    源 = Csv.Document(File.Contents(DataFolder & "geo_feature.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    提升标题 = Table.PromoteHeaders(源, [PromoteAllScalars = true]),
+				    类型 = Table.TransformColumnTypes(提升标题, {{"feature_type", type text}, {"feature_id", type text}, {"batch_id", type text}, {"area_id", type text}, {"team_id", type text}, {"priority_level", type text}, {"wkt", type text}}, "en-US")
+				in
+				    类型
+
+	annotation PBI_ResultType = Table

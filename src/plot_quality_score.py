@@ -16,8 +16,9 @@ import numpy as np
 from spatial_common import FIG_DIR, connect
 
 sys.stdout.reconfigure(encoding="utf-8")
-plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "DejaVu Sans"]
-plt.rcParams["axes.unicode_minus"] = False
+from plot_fonts import setup_chinese_font  # noqa: E402  中文字体回退（Windows / macOS / Linux）
+
+setup_chinese_font()
 
 DIMS = [("score_c", "完整性 C\n(0.20)"), ("score_u", "唯一性 U\n(0.15)"), ("score_v", "有效性 V\n(0.20)"),
         ("score_s", "空间 S\n(0.30)"), ("score_t", "时序 T\n(0.15)"), ("quality_score", "综合得分 Q")]

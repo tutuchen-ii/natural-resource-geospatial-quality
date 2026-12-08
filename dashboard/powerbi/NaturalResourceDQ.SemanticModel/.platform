@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "自然资源调查数据质量"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "dd36f114-bbec-52c2-be8b-8bf6f004d909"
+  }
+}

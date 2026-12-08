@@ -28,8 +28,9 @@ from matplotlib.patches import Patch
 from spatial_common import FIG_DIR, ROOT, assert_analysis_crs, connect, read_areas, read_parcels
 
 sys.stdout.reconfigure(encoding="utf-8")
-plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "DejaVu Sans"]
-plt.rcParams["axes.unicode_minus"] = False
+from plot_fonts import setup_chinese_font  # noqa: E402  中文字体回退（Windows / macOS / Linux）
+
+setup_chinese_font()
 
 LT_COLORS = {"L01": "#E8D36B", "L02": "#B5D96B", "L03": "#2E7D32", "L04": "#8BC34A", "L05": "#4DB6AC",
              "L06": "#42A5F5", "L07": "#E57373", "L08": "#8D6E63", "L09": "#9E9E9E"}

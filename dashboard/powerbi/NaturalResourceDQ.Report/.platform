@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "自然资源调查数据质量监控看板"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "21e6c942-d29d-5385-85ad-bd5a51a5c73a"
+  }
+}

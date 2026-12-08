@@ -31,6 +31,7 @@ STEPS = [
     ["py", "src/export_powerbi.py"],
     ["py", "src/plot_dashboard_mockup.py"],
     ["py", "src/verify_crs.py"],
+    ["py", "src/build_powerbi_project.py"],
 ]
 
 for kind, path in STEPS:

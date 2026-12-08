@@ -1,0 +1,71 @@
+relationship e2e1893e-4ca4-5e24-8ff9-2cbfc63d00ae
+	fromColumn: fact_parcel_record.area_id
+	toColumn: dim_area.area_id
+
+relationship 08e141c4-43df-55e4-bc7e-fccd75d44c1d
+	fromColumn: fact_issue.area_id
+	toColumn: dim_area.area_id
+
+relationship 4838b9c6-c3ef-5efa-9dd7-897660aff27a
+	fromColumn: fact_area_quality.area_id
+	toColumn: dim_area.area_id
+
+relationship 44fd0467-e372-51da-984e-d8e0ae7a9827
+	fromColumn: fact_version_change.area_id
+	toColumn: dim_area.area_id
+
+relationship 4fb51c7a-3bdb-5dda-846e-94392d1ec199
+	fromColumn: fact_area_landtype.area_id
+	toColumn: dim_area.area_id
+
+relationship f0d87ace-f9b5-58b8-8244-f17a5c5097ba
+	fromColumn: fact_parcel_record.batch_id
+	toColumn: dim_batch.batch_id
+
+relationship b813854b-4e9f-5c9a-9361-022ce10bdb73
+	fromColumn: fact_issue.batch_id
+	toColumn: dim_batch.batch_id
+
+relationship bdf42a5a-36ec-5d85-9552-2d10f6515162
+	fromColumn: fact_area_quality.batch_id
+	toColumn: dim_batch.batch_id
+
+relationship 3fc042f5-82e0-5592-ab43-dae4951ab468
+	fromColumn: fact_area_landtype.batch_id
+	toColumn: dim_batch.batch_id
+
+relationship 7f190188-085d-5e00-8c12-e7b82b612224
+	fromColumn: fact_parcel_record.team_id
+	toColumn: dim_team.team_id
+
+relationship 7b53aa14-e5e9-54fe-abc6-e1863e984c94
+	fromColumn: fact_issue.team_id
+	toColumn: dim_team.team_id
+
+relationship 9f6f5772-c0bd-59e7-ada1-f0ebb82bf5b1
+	fromColumn: fact_parcel_record.land_type_code
+	toColumn: dim_land_type.land_type_code
+
+relationship 033d34e7-1c33-5ac0-b2c0-2ea41bb7fab3
+	fromColumn: fact_area_landtype.land_type_code
+	toColumn: dim_land_type.land_type_code
+
+relationship e8fcf1ee-571a-5299-a471-58e817585524
+	fromColumn: fact_issue.rule_id
+	toColumn: dim_rule.rule_id
+
+relationship 37ae7b45-7fb0-5b18-89dd-e6129c76bac4
+	fromColumn: fact_parcel_record.survey_date
+	toColumn: dim_date.date
+
+relationship f4f401f6-c04b-5baf-97a9-80fc1bfceb62
+	fromColumn: geo_feature.area_id
+	toColumn: dim_area.area_id
+
+relationship 7022376d-4723-5281-a049-812b875e6818
+	fromColumn: geo_feature.batch_id
+	toColumn: dim_batch.batch_id
+
+relationship 5d620eb3-df83-5dfa-a4e9-e6ab12abb4cb
+	fromColumn: geo_feature.team_id
+	toColumn: dim_team.team_id

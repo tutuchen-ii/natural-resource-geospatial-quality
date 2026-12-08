@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "footer",
+  "position": {
+    "x": 16,
+    "y": 692,
+    "z": 9000,
+    "height": 24,
+    "width": 1248,
+    "tabOrder": 9000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "数据集依据业务场景重新构造，不含原公司数据；阈值和权重为项目自定义。坐标：EPSG:4547（CGCS2000 / 3° 高斯-克吕格，CM 114°E）。",
+                    "textStyle": {
+                      "fontSize": "8pt",
+                      "fontFamily": "Microsoft YaHei",
+                      "color": "#7B8794"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

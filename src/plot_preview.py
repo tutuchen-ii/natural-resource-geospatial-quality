@@ -17,8 +17,9 @@ from matplotlib.patches import Patch
 
 from verify_generated_data import ALIAS, GT, RAW, parse_wkt
 
-plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "DejaVu Sans"]
-plt.rcParams["axes.unicode_minus"] = False
+from plot_fonts import setup_chinese_font  # noqa: E402  中文字体回退（Windows / macOS / Linux）
+
+setup_chinese_font()
 OUT = Path(__file__).resolve().parents[1] / "reports" / "figures" / "phase1_overview.png"
 
 LT_COLORS = {"L01": "#E8D36B", "L02": "#B5D96B", "L03": "#2E7D32", "L04": "#8BC34A", "L05": "#4DB6AC",

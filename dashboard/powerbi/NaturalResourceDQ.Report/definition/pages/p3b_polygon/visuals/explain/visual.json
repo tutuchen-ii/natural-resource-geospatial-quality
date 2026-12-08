@@ -1,0 +1,63 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "explain",
+  "position": {
+    "x": 792,
+    "y": 84,
+    "z": 5000,
+    "height": 92,
+    "width": 472,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "怎么读这张图",
+                    "textStyle": {
+                      "fontSize": "11pt",
+                      "fontFamily": "Microsoft YaHei",
+                      "fontWeight": "bold",
+                      "color": "#1F2933"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "✖ 自相交交叉点　▲ 越出所填片区的部分（斜线）　◆ 两块地的重叠区域　○ 虚线为偏移地块上一批的位置。",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "fontFamily": "Microsoft YaHei",
+                      "color": "#3E4C59"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "本图随切片器刷新但不能点选；选片区可放大看形状。单个地块看第 3 页悬停，逐条处理去第 5 页复核清单。",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "fontFamily": "Microsoft YaHei",
+                      "color": "#3E4C59"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

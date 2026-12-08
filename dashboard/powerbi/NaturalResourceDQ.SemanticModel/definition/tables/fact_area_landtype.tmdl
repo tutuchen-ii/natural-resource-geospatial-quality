@@ -1,0 +1,68 @@
+table fact_area_landtype
+	lineageTag: b5926561-5415-5212-ada2-937d534adbd6
+
+	column 'batch_id'
+		dataType: string
+		isHidden
+		lineageTag: 3d92cf8d-8afe-5d8b-b3c3-7e69addaf20e
+		summarizeBy: none
+		sourceColumn: batch_id
+
+	column 'area_id'
+		dataType: string
+		isHidden
+		lineageTag: ea802b32-54de-5483-8c2d-46aa6858d4a6
+		summarizeBy: none
+		sourceColumn: area_id
+
+	column 'land_type_code'
+		dataType: string
+		isHidden
+		lineageTag: 4d6082ff-ac94-5557-8b61-21699afa1c78
+		summarizeBy: none
+		sourceColumn: land_type_code
+
+	column 'n_parcels'
+		dataType: int64
+		formatString: 0
+		lineageTag: 5b57ffad-62c5-54af-8ad1-134ef442f7f8
+		summarizeBy: none
+		sourceColumn: n_parcels
+
+	column 'total_area_ha'
+		dataType: double
+		lineageTag: 83923194-d711-57a1-a974-cdb5913123f5
+		summarizeBy: none
+		sourceColumn: total_area_ha
+
+	column 'avg_area_ha'
+		dataType: double
+		lineageTag: c0f3801b-1fc1-5a4a-a848-d672cd43c6c5
+		summarizeBy: none
+		sourceColumn: avg_area_ha
+
+	column 'n_records_with_issue'
+		dataType: int64
+		formatString: 0
+		lineageTag: 59a4b9af-2df7-5f3c-bea5-08f169cabd17
+		summarizeBy: none
+		sourceColumn: n_records_with_issue
+
+	column 'issue_rate_pct'
+		dataType: double
+		lineageTag: 2d51f3b9-8316-5ac8-9747-1ddb7e499024
+		summarizeBy: none
+		sourceColumn: issue_rate_pct
+
+	partition fact_area_landtype = m
+		mode: import
+		source =
+				let
+				    源 = Csv.Document(File.Contents(DataFolder & "fact_area_landtype.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    提升标题 = Table.PromoteHeaders(源, [PromoteAllScalars = true]),
+				    类型 = Table.TransformColumnTypes(提升标题, {{"batch_id", type text}, {"area_id", type text}, {"land_type_code", type text}, {"n_parcels", Int64.Type}, {"total_area_ha", type number}, {"avg_area_ha", type number}, {"n_records_with_issue", Int64.Type}, {"issue_rate_pct", type number}}, "en-US"),
+				    去错误 = Table.ReplaceErrorValues(类型, List.Transform({"n_parcels", "total_area_ha", "avg_area_ha", "n_records_with_issue", "issue_rate_pct"}, each {_, null}))
+				in
+				    去错误
+
+	annotation PBI_ResultType = Table

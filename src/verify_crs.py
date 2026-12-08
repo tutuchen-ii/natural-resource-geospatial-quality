@@ -13,6 +13,8 @@
   5. 面积：投影面积与椭球面（大地线）面积的差异在高斯-克吕格投影的预期范围内
   6. 面积、几何有效性、空间关系、跨批次匹配与升级前一致（对照 reports/crs_upgrade/snapshot_*.json）
   7. 防误用：在经纬度图层上做米制计算会被拦截
+  8. 三方一致：DuckDB 中的 WKT、GeoPackage、Power BI 导出（easting_m / northing_m / longitude / latitude、
+     geo_feature 多边形）是同一套 EPSG:4547 坐标；record_id 唯一，散点图取单值不会把多个地块混在一起
 这里的范围只是合理性检查，不是对真实测绘精度的验收。
 """
 import json
@@ -37,6 +39,72 @@ rows = []
 def check(name, ok, detail=""):
     rows.append((name, ok, detail))
     print(f"{'PASS' if ok else 'FAIL'}  {name}  {detail}")
+
+
+def check_powerbi_export(parcels):
+    import pandas as pd
+    data = ROOT / "dashboard" / "data"
+    rec_csv, geo_csv = data / "fact_parcel_record.csv", data / "geo_feature.csv"
+    if not rec_csv.exists():
+        check("Power BI 导出与 GeoPackage 一致", False, "缺少 dashboard/data/fact_parcel_record.csv")
+        return
+    rec = pd.read_csv(rec_csv, encoding="utf-8-sig")
+    check("fact_parcel_record 中 record_id 唯一（散点图按 record_id 取单值坐标是安全的）",
+          rec["record_id"].is_unique, f"{len(rec):,} 行，{rec['record_id'].nunique():,} 个不同 record_id")
+
+    # GeoPackage 中的地块（两个批次图层）
+    layers = [l for l, _ in pyogrio.list_layers(GPKG) if l.startswith("parcel_")]
+    g = pd.concat([gpd.read_file(GPKG, layer=l)[["record_id", "geometry"]] for l in layers], ignore_index=True)
+    g = gpd.GeoDataFrame(g, geometry="geometry", crs=4547)
+    g = g[g.geometry.notna()]
+
+    # DuckDB 里的 WKT 和 GeoPackage 坐标一致
+    duck = parcels[parcels.geometry.notna()].set_index("record_id").geometry
+    gg = g.set_index("record_id").geometry
+    common = duck.index.intersection(gg.index)
+    da = shapely.get_coordinates(duck.loc[common].values)
+    ga = shapely.get_coordinates(gg.loc[common].values)
+    same_shape = da.shape == ga.shape
+    err = np.abs(da - ga).max() if same_shape else float("inf")
+    check("DuckDB 的 geom_wkt 与 GeoPackage 顶点坐标一致（同一套 EPSG:4547 坐标）",
+          same_shape and err < 0.01, f"{len(common):,} 个地块，最大顶点差 {err:.3g} m")
+
+    # 散点图代表点 = GeoPackage 几何的外包框中心
+    cen = shapely.centroid(shapely.envelope(gg.values))
+    ref = pd.DataFrame({"record_id": gg.index, "e": shapely.get_x(cen), "n": shapely.get_y(cen)})
+    m = rec.merge(ref, on="record_id", how="inner")
+    de = np.abs(m["easting_m"] - m["e"]).max()
+    dn = np.abs(m["northing_m"] - m["n"]).max()
+    check("Power BI 的 easting_m / northing_m 等于 GeoPackage 几何外包框中心（导出保留 2 位小数）",
+          max(de, dn) <= 0.0051, f"{len(m):,} 个地块，最大差 E {de:.4f} m，N {dn:.4f} m")
+
+    # 经纬度由同一个点转换而来
+    from pyproj import Transformer
+    t = Transformer.from_crs(4547, 4490, always_xy=True)
+    ok = rec.dropna(subset=["easting_m", "longitude"])
+    lon, lat = t.transform(ok["easting_m"].values, ok["northing_m"].values)
+    dl = max(np.abs(lon - ok["longitude"]).max(), np.abs(lat - ok["latitude"]).max())
+    check("Power BI 的 longitude / latitude 由 easting_m / northing_m 经 EPSG:4547 → 4490 转换得到",
+          dl < 1e-6, f"最大差 {dl:.1e}°（约 {dl * 111_000:.2f} m，含 2 位小数舍入）")
+    lo0, lo1, la0, la1 = ok["longitude"].min(), ok["longitude"].max(), ok["latitude"].min(), ok["latitude"].max()
+    check("地块经纬度全部落在广州市范围内（约 112.95–114.05°E，22.55–23.95°N）",
+          112.95 < lo0 and lo1 < 114.05 and 22.55 < la0 and la1 < 23.95,
+          f"经度 {lo0:.4f}–{lo1:.4f}，纬度 {la0:.4f}–{la1:.4f}")
+    nan_xy = rec["easting_m"].isna().sum()
+    check("没有几何的记录没有坐标（不编造代表点）",
+          nan_xy == (~rec["has_geom"]).sum(), f"无坐标 {nan_xy} 条 = 无几何 {(~rec['has_geom']).sum()} 条")
+
+    # 多边形表
+    if geo_csv.exists():
+        geo = pd.read_csv(geo_csv, encoding="utf-8-sig")
+        pp = geo[geo["feature_type"] == "parcel"].set_index("feature_id")
+        pg = shapely.from_wkt(pp["wkt"].values)
+        c2 = gg.loc[pp.index]
+        a1, a2 = shapely.get_coordinates(pg), shapely.get_coordinates(c2.values)
+        e2 = np.abs(a1 - a2).max() if a1.shape == a2.shape else float("inf")
+        check("Power BI 多边形表 geo_feature 与 GeoPackage 一致（WKT 保留 2 位小数）",
+              e2 <= 0.0051, f"{len(pp):,} 个地块多边形，最大顶点差 {e2:.4f} m；片区边界 "
+                            f"{geo.loc[geo['feature_type'] == 'area', 'feature_id'].nunique()} 个")
 
 
 def main():
@@ -113,6 +181,9 @@ def main():
             deg_area = to_geographic(areas.head(1)).geometry.area.iloc[0]
         check("经纬度图层上做米制计算会被拦截", True,
               f"例：A001 在经纬度下 .area = {deg_area:.6f}（单位是\"平方度\"，没有意义），在 EPSG:4547 下 = {areas.geometry.area.iloc[0] / 1e4:,.1f} ha")
+
+    # 8. DuckDB、GeoPackage、Power BI 导出三方一致
+    check_powerbi_export(parcels)
 
     n_fail = sum(not ok for _, ok, _ in rows)
     md = ["# 坐标参考系验证报告", "",

@@ -3,6 +3,7 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 # 完整数据由脚本重新生成，不入库；data/sample 和 ground_truth 保留
+# 例外：dashboard/data/ 的看板数据入库，便于不跑流水线也能直接打开 PBIP
 data/raw/*.csv
 data/processed/*
 !data/processed/.gitkeep
@@ -10,3 +11,26 @@ data/spatial/*
 !data/spatial/.gitkeep
 *.duckdb
 *.gpkg
+
+# 系统与编辑器生成的文件
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Python 测试 / 检查缓存
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Power BI 本机缓存与临时文件
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+~$*.pbix

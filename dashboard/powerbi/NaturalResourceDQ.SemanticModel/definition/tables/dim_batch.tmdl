@@ -1,0 +1,60 @@
+table dim_batch
+	lineageTag: 2accc190-053d-52a7-83ea-5f7dc482fcf3
+
+	column 'batch_id'
+		dataType: string
+		lineageTag: 8b8935e8-7bb8-57b1-9da4-a36f5fbd42c7
+		summarizeBy: none
+		sourceColumn: batch_id
+
+	column 'batch_name'
+		dataType: string
+		lineageTag: 94932be1-cb10-5576-b03f-0bac0c8ef6a6
+		summarizeBy: none
+		sourceColumn: batch_name
+
+	column 'version_no'
+		dataType: string
+		lineageTag: 926d523e-f5f4-5de5-a064-9da66b03a112
+		summarizeBy: none
+		sourceColumn: version_no
+
+	column 'survey_start_date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: dd49cb39-47b0-50cc-b229-f529b39e8362
+		summarizeBy: none
+		sourceColumn: survey_start_date
+
+	column 'survey_end_date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 4c8819af-adc6-58c4-a3e8-9392de5b2d45
+		summarizeBy: none
+		sourceColumn: survey_end_date
+
+	column 'import_date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 97a7f5b1-59ff-5bc5-bbcd-2540350b6527
+		summarizeBy: none
+		sourceColumn: import_date
+
+	column 'source_type'
+		dataType: string
+		lineageTag: c205b45a-ed7e-5759-8636-23190851ae29
+		summarizeBy: none
+		sourceColumn: source_type
+
+	partition dim_batch = m
+		mode: import
+		source =
+				let
+				    源 = Csv.Document(File.Contents(DataFolder & "dim_batch.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    提升标题 = Table.PromoteHeaders(源, [PromoteAllScalars = true]),
+				    类型 = Table.TransformColumnTypes(提升标题, {{"batch_id", type text}, {"batch_name", type text}, {"version_no", type text}, {"survey_start_date", type date}, {"survey_end_date", type date}, {"import_date", type date}, {"source_type", type text}}, "en-US"),
+				    去错误 = Table.ReplaceErrorValues(类型, List.Transform({"survey_start_date", "survey_end_date", "import_date"}, each {_, null}))
+				in
+				    去错误
+
+	annotation PBI_ResultType = Table

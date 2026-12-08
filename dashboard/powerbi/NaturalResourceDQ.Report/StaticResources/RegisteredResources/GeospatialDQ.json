@@ -1,0 +1,15 @@
+{
+  "name": "Geospatial DQ",
+  "dataColors": ["#2B5C99", "#E8A33D", "#3A9E8F", "#C4574B", "#7D6BB3", "#8C8C8C", "#6BA4D9", "#B5D96B"],
+  "background": "#FFFFFF",
+  "foreground": "#1F2933",
+  "tableAccent": "#2B5C99",
+  "good": "#2E7D32",
+  "neutral": "#E8A33D",
+  "bad": "#C62828",
+  "textClasses": {
+    "title": { "fontFace": "Microsoft YaHei", "fontSize": 14, "color": "#1F2933" },
+    "label": { "fontFace": "Microsoft YaHei", "fontSize": 10, "color": "#3E4C59" },
+    "callout": { "fontFace": "Microsoft YaHei", "fontSize": 28, "color": "#1F2933" }
+  }
+}

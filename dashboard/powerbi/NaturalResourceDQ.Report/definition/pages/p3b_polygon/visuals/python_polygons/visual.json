@@ -1,0 +1,165 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "python_polygons",
+  "position": {
+    "x": 16,
+    "y": 84,
+    "z": 4000,
+    "height": 600,
+    "width": 760,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "pythonVisual",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "geo_feature"
+                    }
+                  },
+                  "Property": "feature_type"
+                }
+              },
+              "queryRef": "geo_feature.feature_type",
+              "nativeQueryRef": "feature_type"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "geo_feature"
+                    }
+                  },
+                  "Property": "feature_id"
+                }
+              },
+              "queryRef": "geo_feature.feature_id",
+              "nativeQueryRef": "feature_id"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "geo_feature"
+                    }
+                  },
+                  "Property": "area_id"
+                }
+              },
+              "queryRef": "geo_feature.area_id",
+              "nativeQueryRef": "area_id"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "geo_feature"
+                    }
+                  },
+                  "Property": "priority_level"
+                }
+              },
+              "queryRef": "geo_feature.priority_level",
+              "nativeQueryRef": "priority_level"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "geo_feature"
+                    }
+                  },
+                  "Property": "wkt"
+                }
+              },
+              "queryRef": "geo_feature.wkt",
+              "nativeQueryRef": "wkt"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "script": [
+        {
+          "properties": {
+            "source": {
+              "expr": {
+                "Literal": {
+                  "Value": "'# Power BI 的 Python 视觉对象：把 geo_feature 表里的 WKT 画成真实多边形（EPSG:4547，单位米）。\n# dataset 由 Power BI 传入（已按所选字段去重），随批次 / 片区 / 小组切片器刷新。\n# 底图按记录最高优先级着色；上面叠加 S01 自相交、S02 越界部分、S03 重叠区域、S04 旧位置四类空间异常图层。\n# 只用 shapely.wkt.loads / .exterior / .interiors，Shapely 1.8 和 2.x 都能运行。\nimport matplotlib.pyplot as plt\nfrom matplotlib.collections import PathCollection\nfrom matplotlib.lines import Line2D\nfrom matplotlib.patches import Patch\nfrom matplotlib.path import Path\nfrom matplotlib.ticker import FuncFormatter\nfrom shapely import wkt as shp_wkt\nfrom shapely.geometry.polygon import orient\n\nplt.rcParams[\"font.sans-serif\"] = [\"Microsoft YaHei\", \"SimHei\"]\nplt.rcParams[\"axes.unicode_minus\"] = False\nPRIORITY = {\"无问题\": \"#E4E7EB\", \"Low\": \"#6BA4D9\", \"Medium\": \"#E8A33D\", \"High\": \"#C62828\"}\nS01, S02, S03, S04 = \"#6A1B9A\", \"#00796B\", \"#D81B60\", \"#37474F\"\nd = dataset\n\n\ndef polygons(g):\n    if g is None or g.is_empty:\n        return []\n    if g.geom_type == \"Polygon\":\n        return [g]\n    return [x for x in getattr(g, \"geoms\", []) if x.geom_type == \"Polygon\"]\n\n\ndef to_paths(wkts):\n    # 外环 + 内环（孔洞）合成一条路径；orient 让外环逆时针、内环顺时针，填充时孔洞留空\n    paths, geoms = [], []\n    for w in wkts:\n        g = shp_wkt.loads(w)\n        geoms.append(g)\n        for poly in polygons(g):\n            if poly.is_valid:\n                poly = orient(poly, 1.0)\n            verts, codes = [], []\n            for ring in [poly.exterior] + list(poly.interiors):\n                xy = list(ring.coords)\n                verts += xy\n                codes += [Path.MOVETO] + [Path.LINETO] * (len(xy) - 2) + [Path.CLOSEPOLY]\n            paths.append(Path(verts, codes))\n    return paths, geoms\n\n\ndef layer(ftype):\n    return d[d[\"feature_type\"] == ftype].drop_duplicates(\"feature_id\")\n\n\nfig, ax = plt.subplots()\npar = d[d[\"feature_type\"] == \"parcel\"]\nfor lvl in [\"无问题\", \"Low\", \"Medium\", \"High\"]:\n    s = par[par[\"priority_level\"] == lvl]\n    if len(s):\n        ax.add_collection(PathCollection(\n            to_paths(s[\"wkt\"])[0], facecolors=PRIORITY[lvl], edgecolors=\"#9AA5B1\",\n            linewidths=0.15, alpha=1 if lvl == \"无问题\" else 0.55, zorder=2))\narea = layer(\"area\")\nif len(area):\n    ax.add_collection(PathCollection(to_paths(area[\"wkt\"])[0], facecolors=\"none\", edgecolors=\"#2B5C99\",\n                                     linewidths=1.4, zorder=4))\n    for fid, w in zip(area[\"feature_id\"], area[\"wkt\"]):\n        c = shp_wkt.loads(w).centroid\n        ax.text(c.x, c.y, fid, ha=\"center\", va=\"center\", fontsize=9, color=\"#2B5C99\", weight=\"bold\",\n                zorder=5, bbox=dict(boxstyle=\"round,pad=0.15\", fc=\"white\", ec=\"none\", alpha=0.6))\n\n# 空间异常图层：形状 + 位置标记（全图比例下小面积异常也能看见）\nn = {}\ns4 = layer(\"s04_previous\")\nn[\"S04\"] = len(s4)\nif len(s4):\n    paths, geoms = to_paths(s4[\"wkt\"])\n    ax.add_collection(PathCollection(paths, facecolors=\"none\", edgecolors=S04, linewidths=0.9,\n                                     linestyles=\"--\", zorder=6))\n    pts = [g.centroid for g in geoms]\n    ax.scatter([q.x for q in pts], [q.y for q in pts], marker=\"o\", s=30, facecolors=\"none\", edgecolors=S04,\n               linewidths=1.1, zorder=10)\ns2 = layer(\"s02_outside\")\nn[\"S02\"] = len(s2)\nif len(s2):\n    paths, geoms = to_paths(s2[\"wkt\"])\n    ax.add_collection(PathCollection(paths, facecolors=\"none\", edgecolors=S02, linewidths=0.9,\n                                     hatch=\"////\", zorder=7))\n    pts = [g.representative_point() for g in geoms]\n    ax.scatter([q.x for q in pts], [q.y for q in pts], marker=\"^\", s=46, c=S02, edgecolors=\"white\",\n               linewidths=0.6, zorder=10)\ns3 = layer(\"s03_overlap\")\nn[\"S03\"] = len(s3)\nif len(s3):\n    paths, geoms = to_paths(s3[\"wkt\"])\n    ax.add_collection(PathCollection(paths, facecolors=S03, edgecolors=\"black\", linewidths=0.6, zorder=8))\n    pts = [g.representative_point() for g in geoms]\n    ax.scatter([q.x for q in pts], [q.y for q in pts], marker=\"D\", s=34, c=S03, edgecolors=\"white\",\n               linewidths=0.6, zorder=10)\ns1 = layer(\"s01_self_intersection\")\nn[\"S01\"] = len(s1)\nif len(s1):\n    ax.add_collection(PathCollection(to_paths(s1[\"wkt\"])[0], facecolors=\"none\", edgecolors=S01,\n                                     linewidths=1.6, zorder=9))\ns1p = layer(\"s01_point\")\nif len(s1p):\n    pts = [shp_wkt.loads(w) for w in s1p[\"wkt\"]]\n    ax.scatter([q.x for q in pts], [q.y for q in pts], marker=\"X\", s=60, c=S01, edgecolors=\"white\",\n               linewidths=0.6, zorder=11)\n\nax.autoscale_view()\nax.set_aspect(\"equal\")\nfmt = FuncFormatter(lambda v, _: f\"{v / 1000:,.0f} km\")\nax.xaxis.set_major_formatter(fmt)\nax.yaxis.set_major_formatter(fmt)\nax.set_xlabel(\"东坐标 E（EPSG:4547）\", fontsize=9)\nax.set_ylabel(\"北坐标 N（EPSG:4547）\", fontsize=9)\nax.tick_params(labelsize=8)\nh1 = [Patch(fc=PRIORITY[k], ec=\"#9AA5B1\", lw=0.4, alpha=1 if k == \"无问题\" else 0.55, label=k)\n      for k in [\"High\", \"Medium\", \"Low\", \"无问题\"]]\nh1.append(Patch(fc=\"none\", ec=\"#2B5C99\", lw=1.4, label=\"片区边界\"))\nh2 = [Line2D([], [], marker=\"X\", ls=\"\", ms=8, mfc=S01, mec=\"white\", label=f\"S01 自相交（{n[''S01'']}）\"),\n      Line2D([], [], marker=\"^\", ls=\"\", ms=8, mfc=S02, mec=\"white\", label=f\"S02 越界部分（{n[''S02'']}）\"),\n      Line2D([], [], marker=\"D\", ls=\"\", ms=7, mfc=S03, mec=\"white\", label=f\"S03 重叠区域（{n[''S03'']}）\"),\n      Line2D([], [], marker=\"o\", ls=\"--\", ms=6, mfc=\"none\", mec=S04, color=S04, lw=1.0,\n             label=f\"S04 偏移：上批位置（{n[''S04'']}）\")]\nfig.legend(handles=h1, loc=\"upper center\", bbox_to_anchor=(0.5, 1.0), ncol=5, frameon=False, fontsize=8.5,\n           title=\"底色 = 记录最高优先级\", title_fontsize=8.5)\nfig.legend(handles=h2, loc=\"lower center\", bbox_to_anchor=(0.5, 0.0), ncol=2, frameon=False, fontsize=8.5,\n           title=\"空间异常类型（括号内为当前筛选下的个数）\", title_fontsize=8.5)\nfor sp in ax.spines.values():\n    sp.set_color(\"#CBD2D9\")\nplt.tight_layout(rect=(0, 0.13, 1, 0.9))\nplt.show()'"
+                }
+              }
+            },
+            "provider": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Python'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'地块多边形与空间异常（EPSG:4547）：底色为优先级，符号为异常类型'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

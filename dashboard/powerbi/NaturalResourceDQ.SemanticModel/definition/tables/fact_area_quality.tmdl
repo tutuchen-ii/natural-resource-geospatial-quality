@@ -1,0 +1,173 @@
+table fact_area_quality
+	lineageTag: d00f00bd-07b8-558d-bf7d-cbe7e94cd49f
+
+	column 'batch_id'
+		dataType: string
+		isHidden
+		lineageTag: 3aeb7cd2-dfef-5ba8-8bdc-9192588fce2a
+		summarizeBy: none
+		sourceColumn: batch_id
+
+	column 'area_id'
+		dataType: string
+		lineageTag: f4feab57-72f6-5af7-b78f-4b3edffb86a3
+		summarizeBy: none
+		sourceColumn: area_id
+
+	column 'n_records'
+		dataType: int64
+		formatString: 0
+		lineageTag: 55a8c268-72a8-5a9a-b27e-8174ece6a806
+		summarizeBy: none
+		sourceColumn: n_records
+
+	column 'c_issue_pct'
+		dataType: double
+		lineageTag: 3dd0d832-8d5b-58b0-9ff2-01c0525583ce
+		summarizeBy: none
+		sourceColumn: c_issue_pct
+
+	column 'u_issue_pct'
+		dataType: double
+		lineageTag: 70300426-cb9f-5ffe-9600-47597ab884b8
+		summarizeBy: none
+		sourceColumn: u_issue_pct
+
+	column 'v_issue_pct'
+		dataType: double
+		lineageTag: 422eacb6-0795-5e2e-ad30-35dfc248c47d
+		summarizeBy: none
+		sourceColumn: v_issue_pct
+
+	column 's_issue_pct'
+		dataType: double
+		lineageTag: a72e3c84-1811-53ac-ae12-4ee8428098e5
+		summarizeBy: none
+		sourceColumn: s_issue_pct
+
+	column 't_issue_pct'
+		dataType: double
+		lineageTag: 15056bad-def6-5655-bf12-a762232fea16
+		summarizeBy: none
+		sourceColumn: t_issue_pct
+
+	column 'score_c'
+		dataType: double
+		lineageTag: a4370c2d-35e5-55dc-8856-409c80d5b343
+		summarizeBy: none
+		sourceColumn: score_c
+
+	column 'score_u'
+		dataType: double
+		lineageTag: f52c85c5-638e-5ef5-8010-b16737c6fac9
+		summarizeBy: none
+		sourceColumn: score_u
+
+	column 'score_v'
+		dataType: double
+		lineageTag: b68df622-7645-5816-83ec-ce516dace2a1
+		summarizeBy: none
+		sourceColumn: score_v
+
+	column 'score_s'
+		dataType: double
+		lineageTag: bcce73c0-aca9-5f6a-8295-91fb908b9f27
+		summarizeBy: none
+		sourceColumn: score_s
+
+	column 'score_t'
+		dataType: double
+		lineageTag: 8ed6be78-2b5c-54e4-b11c-bae9ecc0f4be
+		summarizeBy: none
+		sourceColumn: score_t
+
+	column 'quality_score'
+		dataType: double
+		lineageTag: b05b6692-febc-56b1-a46b-cc75a55d52cd
+		summarizeBy: none
+		sourceColumn: quality_score
+
+	column 'quality_rank'
+		dataType: int64
+		formatString: 0
+		lineageTag: 33142db6-57f6-5604-934e-a836057fdde2
+		summarizeBy: none
+		sourceColumn: quality_rank
+
+	column 'grade'
+		dataType: string
+		lineageTag: 22fe68a2-8340-5071-b0c4-80dd36194277
+		summarizeBy: none
+		sourceColumn: grade
+
+	column 'grade_label'
+		dataType: string
+		lineageTag: a865084c-5032-59ea-be93-ee57e33d85a7
+		summarizeBy: none
+		sourceColumn: grade_label
+
+	column 'n_severe_spatial'
+		dataType: int64
+		formatString: 0
+		lineageTag: 13c2fae0-d08c-56f7-a650-76edc9c24a71
+		summarizeBy: none
+		sourceColumn: n_severe_spatial
+
+	column 'weakest_dimension'
+		dataType: string
+		lineageTag: 414751b4-b4f6-5166-9277-97b43145e900
+		summarizeBy: none
+		sourceColumn: weakest_dimension
+
+	column 'weakest_score'
+		dataType: double
+		lineageTag: 3be55b1b-9890-5a11-9449-4970b73cc17a
+		summarizeBy: none
+		sourceColumn: weakest_score
+
+	column 'spatial_issue_rate_pct'
+		dataType: double
+		lineageTag: 4637f01f-33f0-55f2-a741-f0e8fd927f29
+		summarizeBy: none
+		sourceColumn: spatial_issue_rate_pct
+
+	column 's01_invalid'
+		dataType: int64
+		formatString: 0
+		lineageTag: 02b837c1-9ee9-5bc3-a973-85f9708731bd
+		summarizeBy: none
+		sourceColumn: s01_invalid
+
+	column 's02_area_assign'
+		dataType: int64
+		formatString: 0
+		lineageTag: 43a9d20c-e20f-5a4d-b36f-04b09bd617a5
+		summarizeBy: none
+		sourceColumn: s02_area_assign
+
+	column 's03_overlap'
+		dataType: int64
+		formatString: 0
+		lineageTag: 8a92f9fd-e68a-56a0-9573-3979cef0b7ee
+		summarizeBy: none
+		sourceColumn: s03_overlap
+
+	column 's04_shift'
+		dataType: int64
+		formatString: 0
+		lineageTag: 24ace385-b2ce-522f-9e04-6a14a44fa036
+		summarizeBy: none
+		sourceColumn: s04_shift
+
+	partition fact_area_quality = m
+		mode: import
+		source =
+				let
+				    源 = Csv.Document(File.Contents(DataFolder & "fact_area_quality.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    提升标题 = Table.PromoteHeaders(源, [PromoteAllScalars = true]),
+				    类型 = Table.TransformColumnTypes(提升标题, {{"batch_id", type text}, {"area_id", type text}, {"n_records", Int64.Type}, {"c_issue_pct", type number}, {"u_issue_pct", type number}, {"v_issue_pct", type number}, {"s_issue_pct", type number}, {"t_issue_pct", type number}, {"score_c", type number}, {"score_u", type number}, {"score_v", type number}, {"score_s", type number}, {"score_t", type number}, {"quality_score", type number}, {"quality_rank", Int64.Type}, {"grade", type text}, {"grade_label", type text}, {"n_severe_spatial", Int64.Type}, {"weakest_dimension", type text}, {"weakest_score", type number}, {"spatial_issue_rate_pct", type number}, {"s01_invalid", Int64.Type}, {"s02_area_assign", Int64.Type}, {"s03_overlap", Int64.Type}, {"s04_shift", Int64.Type}}, "en-US"),
+				    去错误 = Table.ReplaceErrorValues(类型, List.Transform({"n_records", "c_issue_pct", "u_issue_pct", "v_issue_pct", "s_issue_pct", "t_issue_pct", "score_c", "score_u", "score_v", "score_s", "score_t", "quality_score", "quality_rank", "n_severe_spatial", "weakest_score", "spatial_issue_rate_pct", "s01_invalid", "s02_area_assign", "s03_overlap", "s04_shift"}, each {_, null}))
+				in
+				    去错误
+
+	annotation PBI_ResultType = Table

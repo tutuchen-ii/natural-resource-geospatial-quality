@@ -1,0 +1,49 @@
+table dim_date
+	lineageTag: 8f029804-4fc7-5aa6-b239-7073508d30b4
+
+	column 'date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 516596dd-7452-5fd2-ac18-3b27ffc5d36f
+		summarizeBy: none
+		sourceColumn: date
+
+	column 'year'
+		dataType: int64
+		formatString: 0
+		lineageTag: 85aa7f22-2d24-5448-b38a-186fc343cf6e
+		summarizeBy: none
+		sourceColumn: year
+
+	column 'month'
+		dataType: int64
+		formatString: 0
+		lineageTag: a38d0af0-0855-5b0d-8bf2-a0963dffde69
+		summarizeBy: none
+		sourceColumn: month
+
+	column 'year_month'
+		dataType: string
+		lineageTag: d8a691a1-bfeb-5c45-ae4f-39af6e3d7f9a
+		summarizeBy: none
+		sourceColumn: year_month
+
+	column 'quarter'
+		dataType: int64
+		formatString: 0
+		lineageTag: 349afa6b-004b-5a67-89c8-54c77dc5dc3e
+		summarizeBy: none
+		sourceColumn: quarter
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    源 = Csv.Document(File.Contents(DataFolder & "dim_date.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    提升标题 = Table.PromoteHeaders(源, [PromoteAllScalars = true]),
+				    类型 = Table.TransformColumnTypes(提升标题, {{"date", type date}, {"year", Int64.Type}, {"month", Int64.Type}, {"year_month", type text}, {"quarter", Int64.Type}}, "en-US"),
+				    去错误 = Table.ReplaceErrorValues(类型, List.Transform({"date", "year", "month", "quarter"}, each {_, null}))
+				in
+				    去错误
+
+	annotation PBI_ResultType = Table

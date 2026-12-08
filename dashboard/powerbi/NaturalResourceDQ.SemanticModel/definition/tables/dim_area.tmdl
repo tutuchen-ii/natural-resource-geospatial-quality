@@ -1,0 +1,45 @@
+table dim_area
+	lineageTag: 1fcdfeb2-beb8-52ef-9d97-c303eacda43b
+
+	column 'area_id'
+		dataType: string
+		lineageTag: 75ce3c7b-a8a4-5b0e-8683-d3d72dbe1096
+		summarizeBy: none
+		sourceColumn: area_id
+
+	column 'area_name'
+		dataType: string
+		lineageTag: a25e3dd4-c2a4-5311-bab2-77cc7e12baed
+		summarizeBy: none
+		sourceColumn: area_name
+
+	column 'area_code'
+		dataType: string
+		lineageTag: 65f58daf-0f89-5266-801a-83a60f5d20e7
+		summarizeBy: none
+		sourceColumn: area_code
+
+	column 'area_profile'
+		dataType: string
+		lineageTag: d6a1800b-db0e-55bd-920f-6b0ef64a5fb1
+		summarizeBy: none
+		sourceColumn: area_profile
+
+	column 'total_area_ha'
+		dataType: double
+		lineageTag: afc2c212-e122-5aba-a70e-cc5226e981c3
+		summarizeBy: none
+		sourceColumn: total_area_ha
+
+	partition dim_area = m
+		mode: import
+		source =
+				let
+				    源 = Csv.Document(File.Contents(DataFolder & "dim_area.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    提升标题 = Table.PromoteHeaders(源, [PromoteAllScalars = true]),
+				    类型 = Table.TransformColumnTypes(提升标题, {{"area_id", type text}, {"area_name", type text}, {"area_code", type text}, {"area_profile", type text}, {"total_area_ha", type number}}, "en-US"),
+				    去错误 = Table.ReplaceErrorValues(类型, List.Transform({"total_area_ha"}, each {_, null}))
+				in
+				    去错误
+
+	annotation PBI_ResultType = Table

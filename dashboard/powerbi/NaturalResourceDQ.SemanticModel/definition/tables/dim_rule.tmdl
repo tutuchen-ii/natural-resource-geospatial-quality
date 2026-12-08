@@ -1,0 +1,88 @@
+table dim_rule
+	lineageTag: a948fb8f-000c-52ee-81c4-1b4e41e476d7
+
+	column 'rule_id'
+		dataType: string
+		lineageTag: 65d3a218-033e-5cdf-86f4-c484ad309075
+		summarizeBy: none
+		sourceColumn: rule_id
+
+	column 'rule_name'
+		dataType: string
+		lineageTag: 9d10031d-49c3-58d7-89ec-957d2a9561d5
+		summarizeBy: none
+		sourceColumn: rule_name
+
+	column 'rule_category'
+		dataType: string
+		lineageTag: e116b6eb-709d-5b23-b1d9-4b90526dd6eb
+		summarizeBy: none
+		sourceColumn: rule_category
+
+	column 'quality_dimension'
+		dataType: string
+		lineageTag: 63cb20c6-9b95-55cb-9c26-6ed8e313f5ed
+		summarizeBy: none
+		sourceColumn: quality_dimension
+
+	column 'issue_type'
+		dataType: string
+		lineageTag: 8650df90-a267-5d97-9e0f-120d0388c48e
+		summarizeBy: none
+		sourceColumn: issue_type
+
+	column 'issue_class'
+		dataType: string
+		lineageTag: 7a98918f-d3be-5d1b-b099-a7c62cb592ac
+		summarizeBy: none
+		sourceColumn: issue_class
+
+	column 'issue_class_cn'
+		dataType: string
+		lineageTag: 92fbf74e-397a-5bef-b765-79148934daaa
+		summarizeBy: none
+		sourceColumn: issue_class_cn
+
+	column 'severity'
+		dataType: string
+		lineageTag: 89139f80-c4e4-5670-bfdc-f8a4e63235c8
+		summarizeBy: none
+		sourceColumn: severity
+
+	column 'severity_score'
+		dataType: int64
+		formatString: 0
+		lineageTag: c90b3a1a-27fd-51b3-b153-5726eb35838e
+		summarizeBy: none
+		sourceColumn: severity_score
+
+	column 'threshold'
+		dataType: double
+		lineageTag: 51b98827-1d2c-5c08-8446-982112ce714e
+		summarizeBy: none
+		sourceColumn: threshold
+
+	column 'description'
+		dataType: string
+		lineageTag: ba4b496f-5ba9-5b96-8587-445b390cb9f6
+		summarizeBy: none
+		sourceColumn: description
+
+	column 'implemented_in'
+		dataType: string
+		lineageTag: 7bbd950a-d339-5aef-8acd-1f7f1af065a2
+		summarizeBy: none
+		sourceColumn: implemented_in
+
+	partition dim_rule = m
+		mode: import
+		source =
+				let
+				    源 = Csv.Document(File.Contents(DataFolder & "dim_rule.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    提升标题 = Table.PromoteHeaders(源, [PromoteAllScalars = true]),
+				    类型 = Table.TransformColumnTypes(提升标题, {{"rule_id", type text}, {"rule_name", type text}, {"rule_category", type text}, {"quality_dimension", type text}, {"issue_type", type text}, {"issue_class", type text}, {"issue_class_cn", type text}, {"severity", type text}, {"severity_score", Int64.Type}, {"threshold", type number}, {"description", type text}, {"implemented_in", type text}}, "en-US"),
+				    去错误 = Table.ReplaceErrorValues(类型, List.Transform({"severity_score", "threshold"}, each {_, null}))
+				in
+				    去错误
+
+	annotation PBI_ResultType = Table

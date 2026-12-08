@@ -1,0 +1,123 @@
+table fact_version_change
+	lineageTag: 47f5d345-1435-5ea1-a1f8-9b90eff4b19a
+
+	column 'parcel_id'
+		dataType: string
+		lineageTag: 9ff41628-69de-5551-89cb-aa36cdf2c488
+		summarizeBy: none
+		sourceColumn: parcel_id
+
+	column 'area_id'
+		dataType: string
+		lineageTag: 1133a3f9-3fab-5e27-b333-63d27df1e615
+		summarizeBy: none
+		sourceColumn: area_id
+
+	column 'record_b001'
+		dataType: string
+		lineageTag: 4819aa78-ae70-5aa9-b28b-6cbdf60c9185
+		summarizeBy: none
+		sourceColumn: record_b001
+
+	column 'record_b002'
+		dataType: string
+		lineageTag: 675bd201-85f8-549c-ba57-f6ad25a124f1
+		summarizeBy: none
+		sourceColumn: record_b002
+
+	column 'presence'
+		dataType: string
+		lineageTag: dbdd30b2-0650-5da4-8c0c-b1ea2f34cd80
+		summarizeBy: none
+		sourceColumn: presence
+
+	column 'compare_status'
+		dataType: string
+		lineageTag: f3d7bcbf-82ca-53b2-aeb1-3fdb401370c8
+		summarizeBy: none
+		sourceColumn: compare_status
+
+	column 'compare_status_cn'
+		dataType: string
+		lineageTag: 71de529d-5b5b-5429-9894-c95edaee90bc
+		summarizeBy: none
+		sourceColumn: compare_status_cn
+
+	column 'not_comparable_reason'
+		dataType: string
+		lineageTag: 8370d207-0ed5-51ae-a28c-62683ad966f6
+		summarizeBy: none
+		sourceColumn: not_comparable_reason
+
+	column 'land_type_b001'
+		dataType: string
+		lineageTag: 9e2239a0-19e9-5410-8639-43936b00f987
+		summarizeBy: none
+		sourceColumn: land_type_b001
+
+	column 'land_type_b002'
+		dataType: string
+		lineageTag: d7a845fb-cf32-5895-9704-27152b69790c
+		summarizeBy: none
+		sourceColumn: land_type_b002
+
+	column 'land_type_changed'
+		dataType: boolean
+		lineageTag: 97642992-c4a9-5136-942e-a1169d5946af
+		summarizeBy: none
+		sourceColumn: land_type_changed
+
+	column 'reported_b001'
+		dataType: double
+		lineageTag: 4a7fee17-640f-593d-b73f-1ed36695a78d
+		summarizeBy: none
+		sourceColumn: reported_b001
+
+	column 'reported_b002'
+		dataType: double
+		lineageTag: 8b9bbfc5-4595-52cc-9148-0bdcbe9e802d
+		summarizeBy: none
+		sourceColumn: reported_b002
+
+	column 'geom_b001'
+		dataType: double
+		lineageTag: c1044244-9e8d-5b2b-9730-0cad103621d9
+		summarizeBy: none
+		sourceColumn: geom_b001
+
+	column 'geom_b002'
+		dataType: double
+		lineageTag: 8b97940e-6628-582f-a290-4fbee6f12241
+		summarizeBy: none
+		sourceColumn: geom_b002
+
+	column 'geom_change_pct'
+		dataType: double
+		lineageTag: c3770723-4fe9-542a-94a6-b1a8fa7ba0d4
+		summarizeBy: none
+		sourceColumn: geom_change_pct
+
+	column 'reported_change_pct'
+		dataType: double
+		lineageTag: 2a178801-e5a4-5194-aafc-bacf95f0278d
+		summarizeBy: none
+		sourceColumn: reported_change_pct
+
+	column 'unexplained_change_pct'
+		dataType: double
+		lineageTag: 1a535833-2bc7-5651-8e5e-1efe63265852
+		summarizeBy: none
+		sourceColumn: unexplained_change_pct
+
+	partition fact_version_change = m
+		mode: import
+		source =
+				let
+				    源 = Csv.Document(File.Contents(DataFolder & "fact_version_change.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    提升标题 = Table.PromoteHeaders(源, [PromoteAllScalars = true]),
+				    类型 = Table.TransformColumnTypes(提升标题, {{"parcel_id", type text}, {"area_id", type text}, {"record_b001", type text}, {"record_b002", type text}, {"presence", type text}, {"compare_status", type text}, {"compare_status_cn", type text}, {"not_comparable_reason", type text}, {"land_type_b001", type text}, {"land_type_b002", type text}, {"land_type_changed", type logical}, {"reported_b001", type number}, {"reported_b002", type number}, {"geom_b001", type number}, {"geom_b002", type number}, {"geom_change_pct", type number}, {"reported_change_pct", type number}, {"unexplained_change_pct", type number}}, "en-US"),
+				    去错误 = Table.ReplaceErrorValues(类型, List.Transform({"reported_b001", "reported_b002", "geom_b001", "geom_b002", "geom_change_pct", "reported_change_pct", "unexplained_change_pct"}, each {_, null}))
+				in
+				    去错误
+
+	annotation PBI_ResultType = Table

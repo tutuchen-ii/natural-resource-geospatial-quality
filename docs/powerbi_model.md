@@ -25,6 +25,7 @@ CSV 为 UTF-8（带 BOM）编码。
 | fact_area_quality | 事实 | 22 | 一个片区在一个批次的质量得分与等级 |
 | fact_version_change | 事实 | 3,505 | 一个地块的 B001 → B002 比较结果 |
 | fact_area_landtype | 事实 | 198 | 一个片区 × 类别组合在一个批次的统计 |
+| geo_feature | 图形 | 7,005 | 一个地块图形（6,873 行），或一个片区边界（132 行 = 11 片区 × 2 批次 × 6 小组，保证任意切片下边界都在） |
 
 ## 关系（在 Power BI"模型"视图中建立）
 
@@ -38,10 +39,13 @@ CSV 为 UTF-8（带 BOM）编码。
 | dim_land_type.land_type_code | → | fact_parcel_record.land_type_code、fact_area_landtype.land_type_code |
 | dim_rule.rule_id | → | fact_issue.rule_id |
 | dim_date.date | → | fact_parcel_record.survey_date |
+| dim_area / dim_batch / dim_team | → | geo_feature.area_id / batch_id / team_id（第 3b 页的地块图形跟随三个切片器） |
+
+共 18 条关系。
 
 注意：
 
-- **不要**在 `fact_issue` 和 `fact_parcel_record` 之间建关系（虽然都有 record_id）。两张表都已经连着 dim_area、dim_batch、dim_team，再连一条会形成多条筛选路径，Power BI 会报"关系不明确"。需要"有问题的地块"时，直接用 `fact_parcel_record.has_issue` 和 `max_priority_level` 字段。
+- **不要**在 `fact_issue` 和 `fact_parcel_record` 之间建关系（虽然都有 record_id）。两张表都已经连着 dim_area、dim_batch、dim_team，再连一条会形成多条筛选路径，Power BI 会报"关系不明确"。需要"有问题的地块"时，直接用 `fact_parcel_record.has_issue` 和 `max_priority_level` 字段；需要列出某个地块的问题原因时，用度量值里的 `TREATAS ( VALUES ( fact_parcel_record[record_id] ), fact_issue[record_id] )` 临时对接（见 `异常原因` 度量值）。
 - `fact_version_change` 本身就是跨批次的比较，所以**不连** dim_batch。
 - `fact_parcel_record.survey_date` 中，日期不合理（V03）的记录已置空，避免 1900 年这类日期把时间轴拉长。
 - `fact_parcel_record.area_id` 已用空间推断补全缺失值（`area_id_inferred = True` 的记录）。
@@ -57,7 +61,11 @@ CSV 为 UTF-8（带 BOM）编码。
 | longitude | EPSG:4490 经度 | 度 | 地理位置交换 |
 | latitude | EPSG:4490 纬度 | 度 | 地理位置交换 |
 
-推荐用**散点图**：X 轴放 `easting_m`，Y 轴放 `northing_m`，图例放 `max_priority_level` 或 `land_type_code`，效果就是一张地块分布图，距离比例准确。
+推荐用**散点图**：X 轴放度量值 `东坐标`，Y 轴放 `北坐标`（都是 `SELECTEDVALUE`，按 record_id 逐点取值，不求和也不平均），详细信息放 `record_id`，图例放 `max_priority_level`，效果就是一张地块分布图，距离比例准确。
+
+需要画出地块形状时用 `geo_feature.wkt`（EPSG:4547 多边形 WKT，坐标保留 2 位小数即厘米级），在 Python 视觉对象中解析绘制（第 3b 页）。
+
+坐标一致性由 `src/verify_crs.py` 第 8 节检查：record_id 唯一；DuckDB 中的 WKT 与 GeoPackage 完全相同；easting/northing 等于 GeoPackage 图形外包框中心（最大差 0.005 m，为四舍五入）；longitude/latitude 由 4547 → 4490 转换而来（最大差 1e-7°），范围 113.17–113.36°E、23.06–23.20°N，在广州附近；geo_feature 与 GeoPackage 一致。
 
 注意：
 

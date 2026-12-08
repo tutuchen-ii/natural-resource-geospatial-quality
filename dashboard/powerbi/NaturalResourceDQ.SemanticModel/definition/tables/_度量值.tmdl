@@ -1,0 +1,189 @@
+table '_度量值'
+	lineageTag: 105d3916-dd22-5ad2-a803-a047ce52b2be
+
+	measure '记录数' = COUNTROWS ( fact_parcel_record )
+		formatString: #,0
+		lineageTag: 68227dbe-5f8d-5f03-b69b-920c51bde25f
+
+	measure '问题记录数' = CALCULATE ( COUNTROWS ( fact_parcel_record ), fact_parcel_record[has_issue] = TRUE () )
+		formatString: #,0
+		lineageTag: 205e8aca-b494-5d49-84fc-6cae57b7f108
+
+	measure '问题记录率' = DIVIDE ( [问题记录数], [记录数] )
+		formatString: 0.00%
+		lineageTag: fe076ef9-09b1-5a28-aeb5-16be94548e20
+
+	measure '问题数' = COUNTROWS ( fact_issue )
+		formatString: #,0
+		lineageTag: e6f921bf-6dab-5e3d-9029-88cea25c4271
+
+	measure '空间问题数' = CALCULATE ( [问题数], dim_rule[quality_dimension] = "空间" )
+		formatString: #,0
+		lineageTag: a937c0af-2f2c-5b0a-9966-119cf708179b
+
+	measure '空间问题记录数' = CALCULATE ( DISTINCTCOUNT ( fact_issue[record_id] ), dim_rule[quality_dimension] = "空间" )
+		formatString: #,0
+		lineageTag: ee94672d-60c1-50dd-b8b4-80b4b0b002c0
+
+	measure 'High问题数' = CALCULATE ( [问题数], fact_issue[priority_level] = "High" ) + 0
+		formatString: #,0
+		lineageTag: 446c719f-2a3e-5289-830b-32c1a1a0d059
+
+	measure '综合得分' = DIVIDE ( SUMX ( fact_area_quality, fact_area_quality[quality_score] * fact_area_quality[n_records] ), SUM ( fact_area_quality[n_records] ) )
+		formatString: 0.0
+		lineageTag: c53e5bb0-0c0b-5f41-8582-d3d3444aed36
+
+	measure '综合得分_B001' = CALCULATE ( [综合得分], dim_batch[batch_id] = "B001" )
+		formatString: 0.0
+		lineageTag: fc3887e1-c952-5be8-ab73-7d3b83f94d97
+
+	measure '综合得分_B002' = CALCULATE ( [综合得分], dim_batch[batch_id] = "B002" )
+		formatString: 0.0
+		lineageTag: d12ba053-8c70-511b-b4a8-fb74f224abd9
+
+	measure '得分变化' = [综合得分] - [综合得分_B001]
+		formatString: +0.0;-0.0;0.0
+		lineageTag: 9a08d7e7-9a38-5a93-a3e2-5a94db9b0680
+
+	measure '问题记录率_B001' = CALCULATE ( [问题记录率], dim_batch[batch_id] = "B001" )
+		formatString: 0.00%
+		lineageTag: 64238074-136e-5541-b9ba-633a32e8c77a
+
+	measure '问题记录率_B002' = CALCULATE ( [问题记录率], dim_batch[batch_id] = "B002" )
+		formatString: 0.00%
+		lineageTag: c78ba26c-fe19-5ce1-9e18-5becfe329953
+
+	measure '问题数_B001' = CALCULATE ( [问题数], dim_batch[batch_id] = "B001" )
+		formatString: #,0
+		lineageTag: b70a3d82-9d1f-5030-99e8-ab710b8784bf
+
+	measure '问题数_B002' = CALCULATE ( [问题数], dim_batch[batch_id] = "B002" )
+		formatString: #,0
+		lineageTag: a31c400f-cc70-5c33-8a76-9eccecbffe4c
+
+	measure '片区等级' = SELECTEDVALUE ( fact_area_quality[grade] )
+		lineageTag: fbaaada3-7ea9-5a51-a143-1f976321559d
+
+	measure '最弱维度' = SELECTEDVALUE ( fact_area_quality[weakest_dimension] )
+		lineageTag: f9225005-c6f5-5757-8a56-a3e0ff3e8f79
+
+	measure '严重空间问题数' = SUM ( fact_area_quality[n_severe_spatial] )
+		formatString: #,0
+		lineageTag: 50771963-ea91-5071-a80f-6e37d6474620
+
+	measure '无法解释变化率' = AVERAGE ( fact_version_change[unexplained_change_pct] )
+		formatString: 0.0
+		lineageTag: 807200c0-731c-5e37-b068-20b41de08c0f
+
+	measure '片区类型' = CALCULATE ( SELECTEDVALUE ( dim_area[area_profile] ), fact_area_quality )
+		lineageTag: 1cabe789-b6fd-553a-83ca-b74b015ba74b
+
+	measure '等级颜色' = SWITCH ( [片区等级], "A", "#2E7D32", "B", "#6BA4D9", "C", "#E8A33D", "D", "#C62828", "#BDBDBD" )
+		lineageTag: bc599d2c-404a-581b-8510-fa21819446a7
+
+	measure '得分_完整性' = AVERAGE ( fact_area_quality[score_c] )
+		formatString: 0.0
+		lineageTag: 6fdf682a-9862-5a1b-8884-11473bd60ef7
+
+	measure '得分_唯一性' = AVERAGE ( fact_area_quality[score_u] )
+		formatString: 0.0
+		lineageTag: c07c816f-fcd7-5e73-8653-b4a9fa091d2a
+
+	measure '得分_有效性' = AVERAGE ( fact_area_quality[score_v] )
+		formatString: 0.0
+		lineageTag: d67f22e2-3aa3-56f6-af0e-d30565d00150
+
+	measure '得分_空间' = AVERAGE ( fact_area_quality[score_s] )
+		formatString: 0.0
+		lineageTag: 13f5969f-11b9-5482-b16e-972162c2e2d7
+
+	measure '得分_时序' = AVERAGE ( fact_area_quality[score_t] )
+		formatString: 0.0
+		lineageTag: 1533b036-4c3f-51f3-bef2-708ed8312305
+
+	measure '空间问题率' = DIVIDE ( AVERAGE ( fact_area_quality[spatial_issue_rate_pct] ), 100 )
+		formatString: 0.00%
+		lineageTag: 267c2104-d7dc-5bff-9d5c-2df266f7a9e2
+
+	measure '东坐标' = SELECTEDVALUE ( fact_parcel_record[easting_m] )
+		formatString: #,0.00
+		lineageTag: bdd05353-80a4-5687-94cd-bb7f6e5a195f
+
+	measure '北坐标' = SELECTEDVALUE ( fact_parcel_record[northing_m] )
+		formatString: #,0.00
+		lineageTag: 9105ee48-4f0d-5aef-9bef-0e5706915aec
+
+	measure '地块编号' = SELECTEDVALUE ( fact_parcel_record[parcel_id] )
+		lineageTag: c8b6bae9-7294-5f28-91ef-2ee0d26630b7
+
+	measure '所属片区' = SELECTEDVALUE ( fact_parcel_record[area_id] )
+		lineageTag: 4cfd6118-a3bd-50b2-bba5-1fcc504b939a
+
+	measure '异常原因' = CALCULATE ( CONCATENATEX ( fact_issue, fact_issue[rule_id] & " " & fact_issue[issue_description], "；", fact_issue[priority_score], DESC ), TREATAS ( VALUES ( fact_parcel_record[record_id] ), fact_issue[record_id] ) )
+		lineageTag: 3dd1c4c4-90b7-50a7-abfd-66f3fc692e7b
+
+	measure '空间异常原因' = CALCULATE ( CONCATENATEX ( fact_issue, fact_issue[rule_id] & " " & fact_issue[issue_description], "；", fact_issue[priority_score], DESC ), TREATAS ( VALUES ( fact_parcel_record[record_id] ), fact_issue[record_id] ), dim_rule[quality_dimension] = "空间" )
+		lineageTag: 21ad1fc8-da94-5c42-9822-71d84dfe4039
+
+	measure '空间异常类型' = VAR t = CALCULATE ( CONCATENATEX ( VALUES ( fact_issue[rule_id] ), SWITCH ( fact_issue[rule_id], "S01", "自相交", "S02", "越界", "S03", "重叠", "S04", "偏移" ), "、", fact_issue[rule_id], ASC ), TREATAS ( VALUES ( fact_parcel_record[record_id] ), fact_issue[record_id] ), dim_rule[quality_dimension] = "空间" ) RETURN t
+		lineageTag: 6c3b8a1d-a83b-5421-b461-10273dc57295
+
+	measure '空间问题最高得分' = CALCULATE ( MAX ( fact_issue[priority_score] ), TREATAS ( VALUES ( fact_parcel_record[record_id] ), fact_issue[record_id] ), dim_rule[quality_dimension] = "空间" )
+		formatString: 0.00
+		lineageTag: b5bb8b68-8a0e-589d-984d-af20e3c0ce66
+
+	measure '当前口径' = "当前口径：" & SELECTEDVALUE ( dim_batch[batch_id], "全部批次" ) & " ｜ 片区 " & IF ( ISFILTERED ( dim_area[area_id] ), CONCATENATEX ( VALUES ( dim_area[area_id] ), dim_area[area_id], "、" ), "全部" ) & " ｜ 小组 " & IF ( ISFILTERED ( dim_team[team_id] ), CONCATENATEX ( VALUES ( dim_team[team_id] ), dim_team[team_id], "、" ), "全部" )
+		lineageTag: 7e310dc4-73d4-56f4-8ff6-d71b8e764985
+
+	measure '结论文本' = VAR b = SELECTEDVALUE ( dim_batch[batch_id], "全部批次" ) VAR r = [问题记录率] VAR r1 = [问题记录率_B001] VAR d = ( r - r1 ) * 100 VAR cmp = SWITCH ( b, "B002", "，较 B001 的 " & FORMAT ( r1, "0.00%" ) & IF ( d >= 0, " 上升 ", " 下降 " ) & FORMAT ( ABS ( d ), "0.00" ) & " 个百分点", "B001", "（B001 为基准批次）", "" ) VAR worst = TOPN ( 1, FILTER ( VALUES ( dim_area[area_id] ), NOT ISBLANK ( [综合得分] ) ), [综合得分], ASC ) VAR worstTxt = CONCATENATEX ( worst, dim_area[area_id] & "（" & FORMAT ( [综合得分], "0.0" ) & " 分）", "、" ) VAR teamNote = IF ( ISFILTERED ( dim_team[team_id] ), "（按片区计，不分小组）", "" ) RETURN [当前口径] & "。问题记录率 " & FORMAT ( r, "0.00%" ) & cmp & "；High 问题 " & FORMAT ( [High问题数], "#,0" ) & " 条；综合得分 " & FORMAT ( [综合得分], "0.0" ) & teamNote & "，最低片区 " & worstTxt & "，建议优先返工。"
+		lineageTag: 483cd332-3e80-54fc-a044-4fa2c1ce82cd
+
+	measure '地块数' = COUNTROWS ( fact_version_change )
+		formatString: #,0
+		lineageTag: 3bacfb69-9e48-53b4-93ce-fed8f8a3845a
+
+	measure '可比较地块数' = CALCULATE ( [地块数], fact_version_change[compare_status] IN { "STABLE", "REAL_CHANGE", "SUSPECT_ERROR" } )
+		formatString: #,0
+		lineageTag: 8af2fab1-094e-50f7-8e4a-c8f4136be86c
+
+	measure '真实变化地块数' = CALCULATE ( [地块数], fact_version_change[compare_status] = "REAL_CHANGE" )
+		formatString: #,0
+		lineageTag: 0d4a04e3-0b2e-5de1-b7ca-8debc035ded6
+
+	measure '疑似错误地块数' = CALCULATE ( [地块数], fact_version_change[compare_status] = "SUSPECT_ERROR" )
+		formatString: #,0
+		lineageTag: 8107faaa-042b-5a4d-9545-05ec916dd731
+
+	measure '新增地块数' = CALCULATE ( [地块数], fact_version_change[compare_status] = "NEW" )
+		formatString: #,0
+		lineageTag: 03097f0a-cb9d-5971-9f39-abfa3e95422c
+
+	measure '消失地块数' = CALCULATE ( [地块数], fact_version_change[compare_status] = "REMOVED" )
+		formatString: #,0
+		lineageTag: 63c3e75b-0cc3-5bce-b0d9-8786d77f00c7
+
+	measure '疑似错误率' = DIVIDE ( [疑似错误地块数], [可比较地块数] )
+		formatString: 0.00%
+		lineageTag: a3c66afe-1339-57e9-a6ac-85214f2cd2d2
+
+	measure '图形面积变化率' = AVERAGE ( fact_version_change[geom_change_pct] )
+		formatString: 0.0
+		lineageTag: 16b1bfef-cd44-5de9-817d-dee72f2f7da8
+
+	measure '上报面积变化率' = AVERAGE ( fact_version_change[reported_change_pct] )
+		formatString: 0.0
+		lineageTag: 716d2bed-8371-5568-97a5-db19c3f45dc2
+
+	column _
+		dataType: string
+		isHidden
+		lineageTag: 425707ff-6035-563b-a5a8-09e8597e4fb5
+		summarizeBy: none
+		sourceColumn: _
+
+	partition '_度量值' = m
+		mode: import
+		source =
+				#table(type table [_ = text], {})
+
+	annotation PBI_ResultType = Table
