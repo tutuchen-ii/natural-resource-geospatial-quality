@@ -7,7 +7,7 @@
 数据说明：出于保密要求，本项目不使用原公司任何数据。本脚本依据实习期间接触的业务场景
 重新构造数据集（区域编码以 SIM 开头），详见 README。
 坐标系：地块在 EPSG:4547（CGCS2000 / 3 度带高斯-克吕格，中央经线 114°E，单位米）上生成，
-整体定位在广州附近的一个模拟锚点周围。锚点只用于空间定位，不对应任何真实地块或测绘成果。
+整体定位在广州附近的一个锚点周围。锚点只用于空间定位，不对应任何真实地块或测绘成果。
 
 整体思路（详见 docs/data_generation.md）：
   1. 生成 11 个矩形调查片区，按 250 m 网格划分单元格；
@@ -50,7 +50,7 @@ MIN_PER_COMBO = 8     # 每个"区域-类别"组合至少保证的地块数（B0
 #   经纬度输出：EPSG:4490  CGCS2000 地理坐标（单位度）
 ANALYSIS_EPSG = 4547
 GEOGRAPHIC_EPSG = 4490
-# 模拟锚点：广州中心附近的近似经纬度，只用于把整套数据放到合理的地理位置，
+# 定位锚点：广州中心附近的近似经纬度，只用于把整套数据放到合理的地理位置，
 # 不是测绘控制点，也不代表任何实际地块。
 ANCHOR_LON_LAT = (113.2644, 23.1291)
 _to_proj = Transformer.from_crs(f"EPSG:{GEOGRAPHIC_EPSG}", f"EPSG:{ANALYSIS_EPSG}", always_xy=True)
@@ -656,7 +656,7 @@ def main():
                       anchor_projected_en=[round(ANCHOR_E, 2), round(ANCHOR_N, 2)],
                       origin_lower_left_en=ORIGIN,
                       extent_m=[TOTAL_WIDTH_M, TOTAL_HEIGHT_M],
-                      method="在 EPSG:4547 投影平面上按 250 m 网格生成地块，整体定位在模拟锚点周围；"
+                      method="在 EPSG:4547 投影平面上按 250 m 网格生成地块，整体定位在锚点周围；"
                              "锚点为广州中心附近的近似位置，不是测绘控制点，不代表实际地块"))
     (GT_DIR / "generation_params.json").write_text(json.dumps(params, ensure_ascii=False, indent=2), encoding="utf-8")
 
